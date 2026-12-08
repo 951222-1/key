@@ -193,7 +193,7 @@ app.innerHTML = `
       <p class="modal-eyebrow" id="modalEyebrow">UNLOCKED</p>
       <h1 id="modalTitle">解鎖成功</h1>
       <div id="modalRewards"></div>
-      <p id="modalDesc"></p>
+      <div id="modalDesc"></div>
       <div class="voice-caption" id="voiceCaptionModal" role="status" aria-live="polite" hidden></div>
       <div class="modal-actions" id="modalActions"></div>
       <div class="modal-hand-tip" id="modalHandTip">👆 用手指對準按鈕並「對空氣點一下 / 輕捏」（或停留 0.9 秒）即可按下</div>
@@ -698,7 +698,7 @@ function openLoreReader(itemId) {
   modalEyebrow.textContent = 'ARCHIVE // 收集品檢視';
   modalTitle.textContent = `${item.icon} ${item.name}`;
   modalRewards.innerHTML = `
-    <div class="letter-box">
+    <div class="letter-box story-letter">
       <div class="letter-sub">${item.subtitle ?? ''}</div>
       ${item.fullText}
     </div>
@@ -760,6 +760,8 @@ function renderInventoryPouch() {
     'forest-compass',
     'firefly-wick',
     'mithril-pick',
+    'watch-rubbing',
+    'resonance-wedge',
     'brass-gear',
     'emerald-crystal',
     'emerald-key',
@@ -870,6 +872,11 @@ function renderDockAndBadges() {
   renderInventoryPouch();
 }
 
+function setHubBriefing(text, isStory = false) {
+  termBriefing.textContent = text;
+  termBriefing.classList.toggle('story-copy', isStory);
+}
+
 function updateHubUI() {
   const atId = expedition.atNodeId;
   const curNode = stageManager.nodeMap[atId];
@@ -888,7 +895,7 @@ function updateHubUI() {
   if (isWalkingEdge) {
     const dest = stageManager.nodeMap[expedition.toNodeId];
     const rem = expedition.getRemainingSteps();
-    termBriefing.textContent = dest?.storyEnter ?? `正沿著迷宮通道前往 ${dest?.name ?? ''}…`;
+    setHubBriefing(dest?.storyEnter ?? `正沿著迷宮通道前往 ${dest?.name ?? ''}…`, Boolean(dest?.storyEnter));
     termHint.textContent = `距離【${dest?.id}】剩 ${rem} 步 — 交替點左／右食指（或滑鼠左／右鍵）繼續前進！（雙指齊敲×2 可折返）`;
     const who = nextFoot === 'left' ? '<strong>左食指 / 左鍵</strong>' : '<strong>右食指 / 右鍵</strong>';
     walkGuideText.innerHTML = `按 ${who} 往前一步（往 ${dest?.id} 剩 ${rem} 步）`;
@@ -897,7 +904,7 @@ function updateHubUI() {
     btnFootLeft.classList.toggle('active', nextFoot === 'left');
     btnFootRight.classList.toggle('active', nextFoot === 'right');
   } else if (atJunction) {
-    termBriefing.textContent = curNode.storyEnter;
+    setHubBriefing(curNode.storyEnter, true);
     if (pending?.type === 'left') {
       termHint.textContent = `已偵測左轉（1/2）！請再敲一次【左手食指 / 滑鼠左鍵】確認往左走！`;
       walkGuideText.innerHTML = `<strong>👈 再敲一下左食指/左鍵 → 往左轉！</strong>`;
@@ -917,26 +924,45 @@ function updateHubUI() {
     btnBranchLeft.classList.toggle('pending', pending?.type === 'left');
     btnBranchRight.classList.toggle('pending', pending?.type === 'right');
   } else if (missing.length > 0 && !stageManager.clearedIds.has(curNode.id)) {
-    termBriefing.textContent = curNode.missingHint ?? `缺少關鍵道具：${missing.map((m) => m.name).join('、')}`;
+    setHubBriefing(
+      curNode.missingHint ?? `缺少關鍵道具：${missing.map((m) => `${m.name}：${m.desc}`).join('、')}`,
+      Boolean(curNode.missingHint),
+    );
     termHint.textContent = `請「雙手食指同時敲兩下」（或點下方 ↺ 折返鈕 / 按 S 鍵）回到岔路口探索另一條路！`;
     walkGuideText.innerHTML = `🔒 缺少 <strong>${missing.map((m) => `${m.icon}${m.name}`).join('、')}</strong> — 請<strong>雙指齊敲×2 折返</strong>`;
     indLeft.classList.add('lit');
     indRight.classList.add('lit');
+  } else if (curNode.afterClearHint && stageManager.clearedIds.has(curNode.id)) {
+    setHubBriefing(curNode.afterClearHint, true);
+    termHint.textContent = curNode.next
+      ? '秘密通道已開啟！輪流點左／右食指（或滑鼠左右鍵）繼續前進。'
+      : '這條死路已探索完畢，請雙手食指同時敲兩下折返。';
+    walkGuideText.innerHTML = curNode.next
+      ? '✦ <strong>前方新通道已打開</strong>，繼續探索'
+      : '✦ 秘密道具已取得，請<strong>雙指齊敲×2 折返</strong>';
+    indLeft.classList.add('lit');
+    indRight.classList.add('lit');
+  } else if (stageManager.clearedIds.has(curNode.id) && curNode.next) {
+    setHubBriefing(curNode.storyClear || `【${curNode.name}】已通過，前方通道已開啟。`, true);
+    termHint.textContent = `已完成【${curNode.name}】，交替踏步繼續前進。`;
+    walkGuideText.innerHTML = `✓ <strong>${curNode.name}</strong> 已通過，繼續探索前方通道`;
+    indLeft.classList.toggle('lit', nextFoot === 'left');
+    indRight.classList.toggle('lit', nextFoot === 'right');
   } else if (!curNode.next && stageManager.clearedIds.has(curNode.id)) {
     // Opened dead-end treasure chest or finished final sanctum!
     if (curNode.isFinal) {
-      termBriefing.textContent = curNode.storyClear;
+      setHubBriefing(curNode.storyClear, true);
       termHint.textContent = `冒險圓滿通關！你可以四處折返重溫整座甦醒的翡翠森林迷宮。`;
       walkGuideText.innerHTML = `✨ 翡翠齒輪心臟已甦醒！`;
     } else {
-      termBriefing.textContent = `寶箱已經搜刮完畢，前方是死路石壁。`;
+      setHubBriefing('寶箱已經搜刮完畢，前方是死路石壁。', false);
       termHint.textContent = `「雙手食指同時敲兩下」（或點 ↺ 折返鈕 / 按 S 鍵）原路退回上一個岔路口！`;
       walkGuideText.innerHTML = `寶箱已開啟！請<strong>雙手食指齊敲×2</strong> 原路折返岔路口`;
     }
     indLeft.classList.add('lit');
     indRight.classList.add('lit');
   } else {
-    termBriefing.textContent = curNode.storyEnter;
+    setHubBriefing(curNode.storyEnter, true);
     const who = nextFoot === 'left' ? '<strong>左食指 / 左鍵</strong>' : '<strong>右食指 / 右鍵</strong>';
     termHint.textContent = `左右手食指輪流對空氣輕點（或滑鼠左→右鍵）往前走！（輪到：${nextFoot === 'left' ? '左食指/左鍵' : '右食指/右鍵'}）`;
     walkGuideText.innerHTML = `輪流按 ${who} 往前踏步探索`;
@@ -1124,6 +1150,7 @@ function syncPuzzleUI() {
   if (!node) return;
   termSector.textContent = `SYLVA-AI // ${node.sector}`;
   termBriefing.textContent = node.briefing;
+  termBriefing.classList.remove('story-copy');
   stripStage.innerHTML = `LOCK <strong>${node.id} · ${node.name}</strong>`;
   stripMode.innerHTML = `MODE <strong>${node.requiredHands === 1 ? '1-HAND' : '2-HANDS'}</strong>`;
   renderInventoryPouch();
@@ -1144,10 +1171,15 @@ function showStageClearModal(allClear, playVoice = true) {
     modalTitle.textContent = end.title;
     modalRewards.innerHTML = `
       <div class="ending-tag" style="border-color:${end.color}; color:${end.color}">結算稱號：${end.tag}</div>
-      <div class="sylva-quote">SYLVA：${end.sylvaLine}</div>
+      <section class="story-focus story-focus--ending">
+        <div class="story-focus__label">✦ SYLVA 結局回響</div>
+        <p class="story-focus__event">${end.sylvaLine}</p>
+        <div class="story-focus__label story-focus__label--epilogue">終章故事</div>
+        <p class="story-focus__event story-focus__event--epilogue">${end.epilogue}</p>
+      </section>
     `;
-    const stats = `<br/><br/>冒險紀錄：總耗時 <strong>${formatTime(stageManager.totalElapsed)}</strong> ｜ 總步數 <strong>${expedition.stepsCount}</strong> ｜ 寶箱收集 <strong>${stageManager.getOpenedChestCount()} / ${stageManager.getTotalChestCount()}</strong> ｜ 隱藏懷錶：<strong>${stageManager.hasItem('old-watch') ? '✓ 已找到' : '✗ 未找到'}</strong>`;
-    modalDesc.innerHTML = `${end.epilogue}${stats}`;
+    const stats = `<div class="story-stats">冒險紀錄：總耗時 <strong>${formatTime(stageManager.totalElapsed)}</strong> ｜ 總步數 <strong>${expedition.stepsCount}</strong> ｜ 寶箱收集 <strong>${stageManager.getOpenedChestCount()} / ${stageManager.getTotalChestCount()}</strong> ｜ 隱藏懷錶：<strong>${stageManager.hasItem('old-watch') ? '✓ 已找到' : '✗ 未找到'}</strong></div>`;
+    modalDesc.innerHTML = stats;
   } else {
     if (node.kind === 'chest') {
       modalEyebrow.textContent = `TREASURE OPENED // ${node.sector}`;
@@ -1167,7 +1199,7 @@ function showStageClearModal(allClear, playVoice = true) {
       .map((item) => {
         if (item.fullText) {
           return `
-            <div class="letter-box">
+            <div class="letter-box story-letter">
               <div class="letter-sub">${item.icon} ${item.name} — ${item.subtitle ?? ''}</div>
               ${item.fullText}
             </div>
@@ -1182,12 +1214,16 @@ function showStageClearModal(allClear, playVoice = true) {
       })
       .join('');
 
-    const proverbHtml = node.proverb
-      ? `<div class="sylva-quote">✦ 門框箴言：${node.proverb}</div>`
+    const storyHtml = node.proverb || node.storyClear
+      ? `<section class="story-focus">
+          <div class="story-focus__label">✦ 本關故事</div>
+          ${node.proverb ? `<blockquote class="story-focus__proverb"><span>門框箴言</span>${node.proverb}</blockquote>` : ''}
+          ${node.storyClear ? `<p class="story-focus__event">${node.storyClear}</p>` : ''}
+        </section>`
       : '';
 
-    modalRewards.innerHTML = `${proverbHtml}${rewardCards ? `<div class="reward-list">${rewardCards}</div>` : ''}`;
-    modalDesc.innerHTML = `${node.storyClear}<br/><br/>本關耗時：<strong>${formatTime(stageManager.stageElapsed)}</strong>`;
+    modalRewards.innerHTML = `${storyHtml}${rewardCards ? `<div class="reward-list">${rewardCards}</div>` : ''}`;
+    modalDesc.innerHTML = `<div class="story-stats">本關耗時：<strong>${formatTime(stageManager.stageElapsed)}</strong></div>`;
   }
 
   modalActions.innerHTML = allClear

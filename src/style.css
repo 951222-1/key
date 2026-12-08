@@ -464,6 +464,19 @@ body {
   font-weight: 500;
 }
 
+.terminal-body .story-copy {
+  margin: 10px 0 4px;
+  padding: 12px 15px;
+  border-left: 4px solid var(--amber);
+  border-radius: 0 10px 10px 0;
+  background: linear-gradient(100deg, rgba(251, 191, 36, 0.15), rgba(94, 234, 212, 0.07));
+  color: #fff4d6;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.75;
+  box-shadow: inset 0 0 20px rgba(251, 191, 36, 0.05);
+}
+
 .terminal-hint {
   margin-top: 8px;
   font-size: 13.5px;
@@ -833,6 +846,14 @@ body {
   overflow-y: auto;
 }
 
+.letter-box.story-letter {
+  font-size: 18px;
+  line-height: 1.95;
+  border-color: rgba(251, 191, 36, 0.76);
+  background: linear-gradient(145deg, rgba(36, 27, 11, 0.94), rgba(22, 19, 12, 0.96));
+  box-shadow: inset 0 0 22px rgba(251, 191, 36, 0.06);
+}
+
 .letter-sub {
   font-size: 12.5px;
   font-weight: 700;
@@ -867,6 +888,82 @@ body {
   font-weight: 500;
   line-height: 1.65;
   color: #d1fae5;
+}
+
+.story-focus {
+  margin: 16px 0 14px;
+  padding: 18px 22px;
+  border: 1.5px solid rgba(251, 191, 36, 0.72);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(44, 35, 14, 0.96), rgba(8, 30, 22, 0.98) 58%, rgba(7, 24, 23, 0.98));
+  box-shadow: 0 0 26px rgba(251, 191, 36, 0.16), inset 0 0 24px rgba(251, 191, 36, 0.055);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.story-focus--ending {
+  border-color: rgba(110, 231, 183, 0.78);
+  background: linear-gradient(145deg, rgba(10, 43, 31, 0.98), rgba(7, 28, 24, 0.98));
+  box-shadow: 0 0 28px rgba(74, 222, 128, 0.18), inset 0 0 24px rgba(110, 231, 183, 0.055);
+}
+
+.story-focus__label {
+  color: #fcd876;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.story-focus--ending .story-focus__label {
+  color: #a7f3d0;
+}
+
+.story-focus__label--epilogue {
+  margin-top: 18px;
+}
+
+.story-focus__proverb {
+  margin: 10px 0 0;
+  padding: 0 0 0 16px;
+  border-left: 4px solid var(--amber);
+  color: #fff4d6;
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.7;
+}
+
+.story-focus__proverb span {
+  display: block;
+  margin: 0 0 5px;
+  color: #fcd876;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.story-focus__event {
+  margin: 13px 0 0 !important;
+  color: #e8fff2;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.85;
+  white-space: pre-line;
+}
+
+.story-focus__event--epilogue {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.story-stats {
+  margin: 10px 0 14px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  color: #aabbb3;
+  font-size: 14px;
+  line-height: 1.7;
 }
 
 /* Opening Prologue & Interactive Gesture Tutorial Overlay */
@@ -1695,13 +1792,14 @@ body {
    never as an extra overlay over gesture targets. */
 .voice-caption {
   margin: 14px 0 8px;
-  padding: 12px;
-  border: 1px solid rgba(110, 231, 183, 0.5);
-  border-radius: 8px;
-  background: #061b13;
+  padding: 15px;
+  border: 1.5px solid rgba(110, 231, 183, 0.72);
+  border-radius: 10px;
+  background: linear-gradient(140deg, #082319, #061b13);
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.12);
   color: #f0fdf4;
   text-align: left;
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
@@ -1713,7 +1811,7 @@ body {
 .voice-caption strong {
   display: block;
   color: #a7f3d0;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .voice-caption .voice-caption-zh {
@@ -1721,8 +1819,10 @@ body {
   overflow-y: auto;
   white-space: pre-line;
   margin: 8px 0;
-  font-size: 18px;
-  line-height: 1.7;
+  color: #fff4d6;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.8;
 }
 
 .voice-caption details {
@@ -1787,6 +1887,23 @@ body {
 
   .voice-caption {
     padding: 10px;
+  }
+
+  .story-focus {
+    padding: 14px 16px;
+  }
+
+  .story-focus__proverb {
+    font-size: 19px;
+  }
+
+  .story-focus__event,
+  .story-focus__event--epilogue {
+    font-size: 17px;
+  }
+
+  .voice-caption .voice-caption-zh {
+    font-size: 18px;
   }
 
   .voice-caption-controls button {

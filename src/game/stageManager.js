@@ -55,6 +55,7 @@ export class StageManager {
     this.currentNodeId = 'START';
     this.totalElapsed = 0;
     this.chosenEnding = null; // 'A' | 'B' | 'C'
+    this.introCompleted = false;
     this.lockpickWarnCount = 0;
 
     // Active lock puzzle state
@@ -99,6 +100,7 @@ export class StageManager {
       }
       this.visitedIds.add(jump);
       this.currentNodeId = jump;
+      this.introCompleted = true;
     } catch {
       // ignore URL errors
     }
@@ -117,6 +119,7 @@ export class StageManager {
       }
       if (typeof data.totalElapsed === 'number') this.totalElapsed = data.totalElapsed;
       if (data.chosenEnding) this.chosenEnding = data.chosenEnding;
+      if (typeof data.introCompleted === 'boolean') this.introCompleted = data.introCompleted;
     } catch {
       // ignore storage errors
     }
@@ -133,6 +136,7 @@ export class StageManager {
           currentNodeId: this.currentNodeId,
           totalElapsed: Math.round(this.totalElapsed),
           chosenEnding: this.chosenEnding,
+          introCompleted: this.introCompleted,
         }),
       );
     } catch {
@@ -147,6 +151,7 @@ export class StageManager {
     this.currentNodeId = 'START';
     this.totalElapsed = 0;
     this.chosenEnding = null;
+    this.introCompleted = false;
     this.activePuzzleNodeId = null;
     this.lastAwardedItems = [];
     this._save();

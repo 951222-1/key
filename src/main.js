@@ -107,29 +107,6 @@ app.innerHTML = `
       <div class="key-pouch" id="inventoryPouch"></div>
     </div>
 
-    <!-- Bottom-Right Hand Cam PiP + Telemetry -->
-    <section class="handcam-widget interactive" id="handcamWidget">
-      <div class="handcam-head">
-        <span><span class="live-dot"></span><span id="camModeLabel">HAND CAM · STANDBY</span></span>
-        <button class="mini-btn" id="btnToggleCam" title="收合/展開鏡頭">−</button>
-      </div>
-      <div class="handcam-viewport">
-        <video id="webcam" autoplay playsinline muted></video>
-        <canvas id="camCanvas"></canvas>
-        <div class="cam-placeholder" id="camPlaceholder">點此啟動 Webcam<br/>雙手食指對空氣輕點走路</div>
-      </div>
-      <div class="telemetry-row">
-        <span class="telemetry-label">TNS</span>
-        <div class="seg-bar" id="tensionBar">
-          ${'<span></span>'.repeat(10)}
-        </div>
-      </div>
-      <div class="telemetry-row">
-        <span class="telemetry-label">RES</span>
-        <canvas id="waveCanvas"></canvas>
-      </div>
-    </section>
-
     <!-- Bottom Status Strip -->
     <footer class="status-strip">
       <span id="stripStage">SYLVA <strong>START</strong></span>
@@ -137,6 +114,71 @@ app.innerHTML = `
       <span id="stripHands">DEPTH <strong>0m</strong></span>
       <span id="stripTime">CHESTS <strong>0 / 7</strong></span>
     </footer>
+  </div>
+
+  <!-- Bottom-Right Hand Cam PiP + Telemetry (top-level so it floats visibly above Gesture Tutorial!) -->
+  <section class="handcam-widget interactive" id="handcamWidget">
+    <div class="handcam-head">
+      <span><span class="live-dot"></span><span id="camModeLabel">HAND CAM · STANDBY</span></span>
+      <button class="mini-btn" id="btnToggleCam" title="收合/展開鏡頭">−</button>
+    </div>
+    <div class="handcam-viewport">
+      <video id="webcam" autoplay playsinline muted></video>
+      <canvas id="camCanvas"></canvas>
+      <div class="cam-placeholder" id="camPlaceholder">點此啟動 Webcam<br/>雙手食指對空氣輕點走路</div>
+    </div>
+    <div class="telemetry-row">
+      <span class="telemetry-label">TNS</span>
+      <div class="seg-bar" id="tensionBar">
+        ${'<span></span>'.repeat(10)}
+      </div>
+    </div>
+    <div class="telemetry-row">
+      <span class="telemetry-label">RES</span>
+      <canvas id="waveCanvas"></canvas>
+    </div>
+  </section>
+
+  <!-- Opening Prologue & Live 4-Step Gesture Tutorial Overlay -->
+  <div class="intro-overlay" id="introOverlay" hidden>
+    <div class="intro-card" id="introPrologueView">
+      <p class="intro-eyebrow">PROLOGUE // 翡翠齒輪心臟：森之鎖匠的試煉</p>
+      <h1 class="intro-title">序幕：沉寂的古林脈動</h1>
+      <div class="prologue-story">
+        <p>七天前，地底那道持續了數百年的低沉脈動，毫無預警地停了。</p>
+        <p>那是「翡翠齒輪心臟」的聲音——整座古林與山腳村莊賴以維生的根源。自心臟停擺那刻起，地底迷宮被狂亂生長的野生藤蔓吞沒，森林邊緣的樹葉開始泛灰，村莊的工坊也陷入死寂。身為前代「森之鎖匠」的師父，當晚便獨自提著工具箱走入地底檢修，從此音訊全無。</p>
+        <p>村長議會的人說，師父大概是老糊塗了，沒修好機器反倒把自己困死在裡面；他們正準備派施工隊直接炸開入口。你不信。你拎起師父留下的舊油燈，將巴掌大的 SYLVA 導航儀扣在腰間，趁著夜霧最濃的時候，獨自踏進了那座被青苔與黑影籠罩的地底迷宮。</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btnPrologueCam">📷 啟動鏡頭・進入動作教學 →</button>
+        <button class="btn-secondary" id="btnPrologueMouse">🖱️ 滑鼠模擬・進入操作教學 →</button>
+      </div>
+    </div>
+
+    <div class="intro-card" id="introTutorialView" hidden>
+      <p class="intro-eyebrow">SYLVA CALIBRATION // 出發前動作校準</p>
+      <h1 class="intro-title">跟著完成 4 個核心動作即可出發</h1>
+      <div class="tut-steps-bar" id="tutStepsBar">
+        <div class="tut-step-pill active" data-step="0">1. 踏步前進</div>
+        <div class="tut-step-pill" data-step="1">2. 捏合抓取</div>
+        <div class="tut-step-pill" data-step="2">3. 左手握拳</div>
+        <div class="tut-step-pill" data-step="3">4. 分岔與折返</div>
+      </div>
+      <div class="tut-stage-box">
+        <div class="tut-icon" id="tutIcon">👆</div>
+        <h2 class="tut-heading" id="tutHeading">步驟 1：左右食指交替點空氣往前走</h2>
+        <p class="tut-desc" id="tutDesc"></p>
+        <div class="tut-pips" id="tutPips"></div>
+        <div class="tut-meter" id="tutMeter" hidden><div class="tut-meter-fill" id="tutMeterFill"></div></div>
+        <div class="tut-live-status" id="tutLiveStatus">等待動作中…</div>
+      </div>
+      <div class="tut-foot-row">
+        <button class="btn-secondary" id="btnTutBackStory" style="min-width:120px; padding:10px 16px; font-size:13px;">← 重看序幕</button>
+        <div class="modal-actions" id="tutFinishActions" hidden>
+          <button class="btn-primary" id="btnEnterLabyrinth">✨ 踏入地底迷宮 →</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Stage Clear / Reward / Epilogue Modal -->
@@ -216,6 +258,22 @@ const modalActions = document.querySelector('#modalActions');
 const modalHandCursor = document.querySelector('#modalHandCursor');
 const dwellCircle = document.querySelector('#dwellCircle');
 const proverbBanner = document.querySelector('#proverbBanner');
+const introOverlay = document.querySelector('#introOverlay');
+const introPrologueView = document.querySelector('#introPrologueView');
+const introTutorialView = document.querySelector('#introTutorialView');
+const btnPrologueCam = document.querySelector('#btnPrologueCam');
+const btnPrologueMouse = document.querySelector('#btnPrologueMouse');
+const btnTutBackStory = document.querySelector('#btnTutBackStory');
+const tutStepsBar = document.querySelector('#tutStepsBar');
+const tutIcon = document.querySelector('#tutIcon');
+const tutHeading = document.querySelector('#tutHeading');
+const tutDesc = document.querySelector('#tutDesc');
+const tutPips = document.querySelector('#tutPips');
+const tutMeter = document.querySelector('#tutMeter');
+const tutMeterFill = document.querySelector('#tutMeterFill');
+const tutLiveStatus = document.querySelector('#tutLiveStatus');
+const tutFinishActions = document.querySelector('#tutFinishActions');
+const btnEnterLabyrinth = document.querySelector('#btnEnterLabyrinth');
 
 const tracker = new HandTracker();
 const gestureEngine = new GestureEngine();
@@ -242,8 +300,220 @@ let modalOpenedAt = 0;
 let modalHoverBtn = null;
 let modalDwellSec = 0;
 
-function updateModalHandPointer(dt, hands, now) {
-  const modalOpen = !modalBackdrop.hidden;
+// Opening Prologue & Interactive 4-Step Gesture Tutorial State
+let introPhase = 'none'; // 'none' | 'prologue' | 'tutorial' | 'ready'
+let tutStep = 0; // 0: walk (4 alternating taps), 1: pinch hold, 2: left fist hold, 3: turn-back (LR x 2), 4: done
+let tutWalkCount = 0;
+let tutNextFoot = 'left';
+let tutHoldSec = 0;
+let tutBackCount = 0;
+let tutLastTap = { left: -9999, right: -9999 };
+let tutLastPairTime = -9999;
+
+function openIntroPrologue() {
+  introPhase = 'prologue';
+  introOverlay.hidden = false;
+  introPrologueView.hidden = false;
+  introTutorialView.hidden = true;
+}
+
+function startInteractiveTutorial() {
+  introPhase = 'tutorial';
+  tutStep = 0;
+  tutWalkCount = 0;
+  tutNextFoot = 'left';
+  tutHoldSec = 0;
+  tutBackCount = 0;
+  tutLastTap = { left: -9999, right: -9999 };
+  tutLastPairTime = -9999;
+  introOverlay.hidden = false;
+  introPrologueView.hidden = true;
+  introTutorialView.hidden = false;
+  tutFinishActions.hidden = true;
+  renderTutorialStepUI();
+}
+
+function finishIntroAndStartGame() {
+  introPhase = 'none';
+  introOverlay.hidden = true;
+  stageManager.introCompleted = true;
+  stageManager._save();
+  audio.play('unlock');
+  openHub();
+}
+
+function renderTutorialStepUI() {
+  const isCam = inputMode === 'camera';
+  tutStepsBar.querySelectorAll('.tut-step-pill').forEach((el) => {
+    const idx = Number(el.dataset.step);
+    el.classList.toggle('done', idx < tutStep);
+    el.classList.toggle('active', idx === tutStep);
+  });
+
+  if (tutStep === 0) {
+    tutIcon.textContent = '👣';
+    tutHeading.textContent = '步驟 1／4：往前走路（左右交替踏步）';
+    tutDesc.textContent = isCam
+      ? '舉起雙手對準右下角鏡頭，用「左手食指 → 右手食指」輪流對空氣輕點 4 下！'
+      : '用滑鼠「左鍵 → 右鍵」輪流點擊畫面 4 下，練習往前踏步！';
+    tutMeter.hidden = true;
+    tutPips.hidden = false;
+    const seq = ['👈 左', '👉 右', '👈 左', '👉 右'];
+    tutPips.innerHTML = seq
+      .map(
+        (label, i) =>
+          `<span class="tut-pip ${i < tutWalkCount ? 'done' : i === tutWalkCount ? 'current' : ''}">${i < tutWalkCount ? '✓ ' : ''}${label}</span>`,
+      )
+      .join('');
+    tutLiveStatus.textContent = `目前進度：${tutWalkCount} / 4 步 — 請點【${tutNextFoot === 'left' ? (isCam ? '左手食指' : '滑鼠左鍵') : (isCam ? '右手食指' : '滑鼠右鍵')}】`;
+  } else if (tutStep === 1) {
+    tutIcon.textContent = '🤏';
+    tutHeading.textContent = '步驟 2／4：捏合抓取（開鎖基本動作）';
+    tutDesc.textContent = isCam
+      ? '用任一隻手將「拇指與食指捏合」並維持半秒，這是抓住滑軌、轉盤與鑰匙的核心手勢！'
+      : '按住「滑鼠左鍵」維持半秒，這是抓住滑軌、轉盤與鑰匙的操作！';
+    tutPips.hidden = true;
+    tutMeter.hidden = false;
+    tutMeterFill.style.width = `${Math.round(Math.min(1, tutHoldSec / 0.45) * 100)}%`;
+    tutLiveStatus.textContent = isCam ? '請將拇指與食指捏合在一起…' : '請按住滑鼠左鍵不放…';
+  } else if (tutStep === 2) {
+    tutIcon.textContent = '✊';
+    tutHeading.textContent = '步驟 3／4：左手握拳施力（雙手鎖張力）';
+    tutDesc.textContent = isCam
+      ? '舉起「左手」並握緊拳頭維持半秒！後面撬鎖、彈子鎖與煞車齒輪都會用到左手握拳。'
+      : '按住鍵盤「空白鍵（Space）」維持半秒！後面雙手鎖會用空白鍵模擬左手握拳。';
+    tutPips.hidden = true;
+    tutMeter.hidden = false;
+    tutMeterFill.style.width = `${Math.round(Math.min(1, tutHoldSec / 0.5) * 100)}%`;
+    tutLiveStatus.textContent = isCam ? '請舉起畫面左側的手並握拳…' : '請按住鍵盤空白鍵（Space）…';
+  } else if (tutStep === 3) {
+    tutIcon.textContent = '↺';
+    tutHeading.textContent = '步驟 4／4：迷宮分岔轉向與折返';
+    tutDesc.innerHTML = isCam
+      ? '在迷宮岔路口：<strong>左食指連敲 2 下＝往左轉</strong>、<strong>右食指連敲 2 下＝往右轉</strong>。<br/>現在請試著「<strong>雙手食指同時敲 2 下</strong>」練習原地折返！'
+      : '在迷宮岔路口：<strong>左鍵連點 2 下＝往左轉</strong>、<strong>右鍵連點 2 下＝往右轉</strong>。<br/>現在請按一下鍵盤「<strong>S 鍵</strong>」（或滑鼠中鍵）練習折返！';
+    tutMeter.hidden = true;
+    tutPips.hidden = false;
+    tutPips.innerHTML = isCam
+      ? `<span class="tut-pip ${tutBackCount >= 1 ? 'done' : 'current'}">${tutBackCount >= 1 ? '✓ ' : ''}雙指齊敲 1</span>
+         <span class="tut-pip ${tutBackCount >= 2 ? 'done' : tutBackCount === 1 ? 'current' : ''}">${tutBackCount >= 2 ? '✓ ' : ''}雙指齊敲 2</span>`
+      : `<span class="tut-pip current">按 S 鍵 / 中鍵 折返</span>`;
+    tutLiveStatus.textContent = isCam
+      ? `雙手食指一起往下輕點 2 次（目前 ${tutBackCount} / 2）`
+      : '按下鍵盤 S 鍵或滑鼠中鍵即可完成！';
+  } else {
+    introPhase = 'ready';
+    modalOpenedAt = performance.now();
+    modalDwellSec = 0;
+    tutIcon.textContent = '✨';
+    tutHeading.textContent = '動作校準完成！SYLVA 已同步你的雙手';
+    tutDesc.textContent = '你已經掌握了踏步、捏合、握拳與迷宮轉向折返。提好油燈，踏進翡翠齒輪迷宮吧！';
+    tutPips.hidden = true;
+    tutMeter.hidden = true;
+    tutLiveStatus.textContent = inputMode === 'camera'
+      ? '👆 可以直接用手指對準下方按鈕輕點／停留按下！'
+      : '點擊下方按鈕正式開始冒險！';
+    tutFinishActions.hidden = false;
+  }
+}
+
+function advanceTutorialStep() {
+  audio.play('snap');
+  tutStep += 1;
+  tutHoldSec = 0;
+  if (tutStep >= 4) {
+    audio.play('unlock');
+  }
+  renderTutorialStepUI();
+}
+
+function handleTutorialTap(side, now) {
+  if (introPhase !== 'tutorial') return;
+
+  if (tutStep === 0) {
+    if (side === tutNextFoot) {
+      audio.play('step');
+      tutWalkCount += 1;
+      tutNextFoot = side === 'left' ? 'right' : 'left';
+      if (tutWalkCount >= 4) {
+        advanceTutorialStep();
+      } else {
+        renderTutorialStepUI();
+      }
+    } else {
+      tutLiveStatus.textContent = `換另一邊喔！請點【${tutNextFoot === 'left' ? (inputMode === 'camera' ? '左手食指' : '滑鼠左鍵') : (inputMode === 'camera' ? '右手食指' : '滑鼠右鍵')}】`;
+    }
+    return;
+  }
+
+  if (tutStep === 3) {
+    if (side === 'both') {
+      tutBackCount += 1;
+      audio.play('tick');
+      if (tutBackCount >= 2) advanceTutorialStep();
+      else renderTutorialStepUI();
+      return;
+    }
+    const other = side === 'left' ? 'right' : 'left';
+    const dtOther = now - tutLastTap[other];
+    tutLastTap[side] = now;
+    if (dtOther <= 260 && now - tutLastPairTime > 260) {
+      tutLastPairTime = now;
+      tutBackCount += 1;
+      audio.play('tick');
+      if (tutBackCount >= 2) advanceTutorialStep();
+      else renderTutorialStepUI();
+    }
+  }
+}
+
+function updateTutorialLoop(dt, hands, now) {
+  if (introPhase === 'ready') {
+    // Allow pressing the "踏入地底迷宮" button hands-free with finger!
+    updateModalHandPointer(dt, hands, now, tutFinishActions);
+    return;
+  }
+  if (introPhase !== 'tutorial') return;
+
+  if (inputMode === 'camera') {
+    const lTap = hands.left.tapJustTriggered;
+    const rTap = hands.right.tapJustTriggered;
+    if (lTap && rTap) handleTutorialTap('both', now);
+    else if (lTap) handleTutorialTap('left', now);
+    else if (rTap) handleTutorialTap('right', now);
+  }
+
+  if (tutStep === 1) {
+    const pinching = inputMode === 'camera'
+      ? Boolean(hands.left.pinch || hands.right.pinch)
+      : mouseState.down;
+    if (pinching) {
+      tutHoldSec += dt;
+      tutMeterFill.style.width = `${Math.round(Math.min(1, tutHoldSec / 0.45) * 100)}%`;
+      tutLiveStatus.textContent = '偵測到捏合！保持住…';
+      if (tutHoldSec >= 0.45) advanceTutorialStep();
+    } else if (tutHoldSec > 0) {
+      tutHoldSec = Math.max(0, tutHoldSec - dt * 1.5);
+      tutMeterFill.style.width = `${Math.round(Math.min(1, tutHoldSec / 0.45) * 100)}%`;
+    }
+  } else if (tutStep === 2) {
+    const fisting = inputMode === 'camera'
+      ? Boolean(hands.left.present && hands.left.fist)
+      : mouseState.leftFist;
+    if (fisting) {
+      tutHoldSec += dt;
+      tutMeterFill.style.width = `${Math.round(Math.min(1, tutHoldSec / 0.5) * 100)}%`;
+      tutLiveStatus.textContent = '左手握拳張力已啟動！保持住…';
+      if (tutHoldSec >= 0.5) advanceTutorialStep();
+    } else if (tutHoldSec > 0) {
+      tutHoldSec = Math.max(0, tutHoldSec - dt * 1.5);
+      tutMeterFill.style.width = `${Math.round(Math.min(1, tutHoldSec / 0.5) * 100)}%`;
+    }
+  }
+}
+
+function updateModalHandPointer(dt, hands, now, actionContainer = modalActions) {
+  const modalOpen = !modalBackdrop.hidden || (introPhase === 'ready' && !introOverlay.hidden);
   const hand = hands.primary;
 
   if (!modalOpen || inputMode !== 'camera' || !hand?.present) {
@@ -263,8 +533,8 @@ function updateModalHandPointer(dt, hands, now) {
   modalHandCursor.style.left = `${px}px`;
   modalHandCursor.style.top = `${py}px`;
 
-  // Hit-test all visible buttons inside #modalActions (with generous 14px padding!)
-  const buttons = Array.from(modalActions.querySelectorAll('button'));
+  // Hit-test all visible buttons inside target container (with generous 14px padding!)
+  const buttons = Array.from(actionContainer.querySelectorAll('button'));
   let hitBtn = null;
   for (const btn of buttons) {
     const r = btn.getBoundingClientRect();
@@ -832,8 +1102,53 @@ function showStageClearModal(allClear) {
     expedition.placeAtNode('START');
     nextFoot = 'left';
     openHub();
+    openIntroPrologue();
   });
 }
+
+// Intro Prologue & Tutorial Button Wiring
+btnPrologueCam.addEventListener('click', async () => {
+  btnPrologueCam.disabled = true;
+  btnPrologueCam.textContent = '啟動 Webcam 與手部模型中…';
+  preferredMode = 'camera';
+  const ok = await startCameraMode();
+  btnPrologueCam.disabled = false;
+  btnPrologueCam.textContent = '📷 啟動鏡頭・進入動作教學 →';
+  if (ok) startInteractiveTutorial();
+});
+
+btnPrologueMouse.addEventListener('click', () => {
+  startMouseMode();
+  startInteractiveTutorial();
+});
+
+btnTutBackStory.addEventListener('click', () => {
+  openIntroPrologue();
+});
+
+btnEnterLabyrinth.addEventListener('click', () => {
+  finishIntroAndStartGame();
+});
+
+introOverlay.addEventListener('contextmenu', (e) => {
+  if (introPhase === 'tutorial') e.preventDefault();
+});
+
+introOverlay.addEventListener('mousedown', (e) => {
+  if (introPhase !== 'tutorial' || inputMode !== 'mouse') return;
+  if (e.target.closest('button')) return;
+  const now = performance.now();
+  if (tutStep === 0) {
+    if (e.button === 0) handleTutorialTap('left', now);
+    else if (e.button === 2) {
+      e.preventDefault();
+      handleTutorialTap('right', now);
+    }
+  } else if (tutStep === 3 && e.button === 1) {
+    e.preventDefault();
+    advanceTutorialStep();
+  }
+});
 
 async function startCameraMode() {
   camPlaceholder.textContent = '載入 MediaPipe HandLandmarker…';
@@ -963,7 +1278,21 @@ window.addEventListener('mouseup', (e) => {
   if (e.button === 2) mouseState.rightDown = false;
 });
 window.addEventListener('keydown', (e) => {
-  if (inHub && !e.repeat) {
+  if (introPhase === 'tutorial' && !e.repeat) {
+    if (tutStep === 3 && (e.code === 'KeyS' || e.code === 'ArrowDown')) {
+      advanceTutorialStep();
+      return;
+    }
+    if (tutStep === 0 && (e.code === 'KeyA' || e.code === 'ArrowLeft')) {
+      handleTutorialTap('left', performance.now());
+      return;
+    }
+    if (tutStep === 0 && (e.code === 'KeyD' || e.code === 'ArrowRight')) {
+      handleTutorialTap('right', performance.now());
+      return;
+    }
+  }
+  if (inHub && introPhase === 'none' && !e.repeat) {
     if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
       handleMazeTap('left');
       return;
@@ -1019,12 +1348,13 @@ dockBtnMouse.addEventListener('click', () => {
 });
 
 dockBtnReset.addEventListener('click', () => {
-  if (confirm('確定要重置整場迷宮冒險進度、道具與小地圖嗎？')) {
+  if (confirm('確定要重置整場迷宮冒險進度、道具與小地圖，並從序幕重新開始嗎？')) {
     stageManager.resetAllProgress();
     expedition.stepsCount = 0;
     expedition.placeAtNode('START');
     nextFoot = 'left';
     openHub();
+    openIntroPrologue();
   }
 });
 
@@ -1107,6 +1437,15 @@ function tick(now) {
   }
 
   if (inHub) {
+    // Handle Opening Prologue & Interactive 4-Step Gesture Tutorial before starting!
+    if (introPhase !== 'none') {
+      expedition.update(dt);
+      if (inputMode === 'camera') renderer.renderHandCam(hands, true);
+      updateTutorialLoop(dt, hands, now);
+      requestAnimationFrame(tick);
+      return;
+    }
+
     stageManager.totalElapsed += dt;
 
     // If a Lore Reader modal is open on the Hub, let hand pointer press its close button instead of walking!
@@ -1265,4 +1604,7 @@ renderer.resize();
 expedition.resize();
 miniMap.resize();
 openHub();
+if (!stageManager.introCompleted) {
+  openIntroPrologue();
+}
 requestAnimationFrame(tick);

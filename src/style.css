@@ -16,6 +16,10 @@
   user-select: none;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
@@ -398,11 +402,17 @@ body {
   z-index: 2;
 }
 
-/* HUD overlay container */
+/* HUD overlay container (no z-index stacking context so handcam-widget can float above intro tutorial!) */
 .hud {
   position: fixed;
   inset: 0;
   pointer-events: none;
+}
+
+.terminal-box,
+.top-actions,
+.bottom-left,
+.status-strip {
   z-index: 10;
 }
 
@@ -859,9 +869,202 @@ body {
   color: #d1fae5;
 }
 
-/* Bottom-Right Hand Cam PiP + Telemetry Bars (matching screenshot) */
+/* Opening Prologue & Interactive Gesture Tutorial Overlay */
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 45%, rgba(6, 18, 14, 0.84), rgba(2, 6, 5, 0.96));
+  backdrop-filter: blur(10px);
+}
+
+.intro-overlay[hidden] {
+  display: none;
+}
+
+.intro-card {
+  width: min(760px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: linear-gradient(165deg, rgba(10, 26, 20, 0.96), rgba(4, 12, 9, 0.98));
+  border: 1.5px solid rgba(200, 164, 92, 0.5);
+  border-radius: 14px;
+  padding: 36px 42px 32px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), 0 0 42px rgba(74, 222, 128, 0.12);
+}
+
+.intro-eyebrow {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--mint);
+  text-align: center;
+}
+
+.intro-title {
+  margin: 0 0 22px;
+  font-size: 30px;
+  letter-spacing: 0.06em;
+  color: #fef3c7;
+  text-align: center;
+  text-shadow: 0 0 24px rgba(251, 191, 36, 0.35);
+}
+
+.prologue-story {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 26px;
+  margin-bottom: 26px;
+  border-radius: 10px;
+  background: rgba(5, 16, 12, 0.8);
+  border: 1px solid rgba(94, 234, 212, 0.24);
+  border-left: 4px solid var(--amber);
+}
+
+.prologue-story p {
+  margin: 0;
+  font-size: 17.5px;
+  line-height: 1.9;
+  color: #f0fdf4;
+  text-align: left;
+  letter-spacing: 0.02em;
+}
+
+.prologue-story p:first-child {
+  font-size: 19px;
+  font-weight: 700;
+  color: #fef3c7;
+}
+
+/* Interactive Gesture Calibration Stepper */
+.tut-steps-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.tut-step-pill {
+  padding: 10px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(94, 234, 212, 0.22);
+  background: rgba(5, 18, 14, 0.72);
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  transition: all 0.2s ease;
+}
+
+.tut-step-pill.active {
+  border-color: var(--amber);
+  background: rgba(251, 191, 36, 0.14);
+  color: #fef3c7;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.28);
+}
+
+.tut-step-pill.done {
+  border-color: var(--emerald);
+  background: rgba(74, 222, 128, 0.16);
+  color: #bbf7d0;
+}
+
+.tut-stage-box {
+  padding: 24px 26px;
+  border-radius: 12px;
+  background: rgba(4, 15, 11, 0.88);
+  border: 1px solid rgba(94, 234, 212, 0.3);
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.tut-icon {
+  font-size: 46px;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.45));
+}
+
+.tut-heading {
+  margin: 0 0 10px;
+  font-size: 22px;
+  color: #fef3c7;
+}
+
+.tut-desc {
+  margin: 0 0 18px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #d1fae5;
+}
+
+.tut-pips {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.tut-pip {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(94, 234, 212, 0.3);
+  background: rgba(5, 18, 14, 0.8);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  transition: all 0.18s ease;
+}
+
+.tut-pip.current {
+  border-color: var(--amber);
+  color: #fef3c7;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.45);
+}
+
+.tut-pip.done {
+  border-color: var(--emerald);
+  background: rgba(74, 222, 128, 0.25);
+  color: #ecfdf5;
+}
+
+.tut-meter {
+  width: min(360px, 84%);
+  height: 12px;
+  margin: 0 auto 12px;
+  border-radius: 999px;
+  background: rgba(94, 234, 212, 0.14);
+  border: 1px solid rgba(94, 234, 212, 0.32);
+  overflow: hidden;
+}
+
+.tut-meter-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--amber), var(--emerald));
+  box-shadow: 0 0 14px rgba(74, 222, 128, 0.7);
+  transition: width 0.08s linear;
+}
+
+.tut-live-status {
+  font-size: 13.5px;
+  color: var(--amber);
+  min-height: 20px;
+}
+
+.tut-foot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Bottom-Right Hand Cam PiP + Telemetry Bars (floats above intro tutorial so player sees hands live!) */
 .handcam-widget {
-  position: absolute;
+  position: fixed;
   right: 18px;
   bottom: 40px;
   width: clamp(184px, 20vw, 240px);
@@ -871,6 +1074,8 @@ body {
   padding: 8px;
   backdrop-filter: blur(8px);
   box-shadow: 0 0 26px rgba(0, 0, 0, 0.55);
+  z-index: 48;
+  pointer-events: auto;
 }
 
 .handcam-head {

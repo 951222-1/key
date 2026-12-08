@@ -21,9 +21,9 @@ function createEmptyHand(side) {
     angle: 0,
     gestureLabel: 'NONE',
     tapJustTriggered: false,
-    _prevTipY: null,
-    _prevRelY: null,
+    _tapHist: [],
     _tapCooldown: 0,
+    _presentFrames: 0,
     _fistFrames: 0,
     _palmFrames: 0,
     _lostFrames: 99,
@@ -112,8 +112,8 @@ export class GestureEngine {
         state.fist = false;
         state.openPalm = false;
         state.gestureLabel = 'NONE';
-        state._prevTipY = null;
-        state._prevRelY = null;
+        state._tapHist = [];
+        state._presentFrames = 0;
         state._fistFrames = 0;
         state._palmFrames = 0;
       }
@@ -123,6 +123,7 @@ export class GestureEngine {
     const wasPresent = state.present;
     state._lostFrames = 0;
     state.present = true;
+    state._presentFrames += 1;
     state.landmarks = landmarks;
 
     const wrist = landmarks[0];
@@ -172,20 +173,43 @@ export class GestureEngine {
     state._palmFrames = isPalmRaw ? Math.min(5, state._palmFrames + 1) : 0;
     state.openPalm = state._palmFrames >= 2;
 
-    // Index-finger downward desk-tap detector:
-    // Detects quick downward strike of index tip (8) relative to screen Y and knuckle (5)
-    const relTipY = (indexTip.y - indexMcp.y) / palmSize;
-    if (state._prevTipY !== null && state._prevRelY !== null) {
-      const dyScreen = indexTip.y - state._prevTipY;
-      const dRel = relTipY - state._prevRelY;
-      const downwardTap = dyScreen > 0.017 || dRel > 0.13;
-      if ((downwardTap || state.pinchJustStarted) && state._tapCooldown <= 0) {
+    // Air-tap & desk-tap detector (sliding window over last ~6 frames):
+    // Supports: (1) gentle downward air/desk tap, (2) index finger flex/curl,
+    // (3) forward poke toward camera (z-depth), and (4) pinch-tap.
+    const sample = {
+      y: indexTip.y,
+      relY: (indexTip.y - indexMcp.y) / palmSize,
+      bend: dist2D(indexTip, wrist) / palmSize,
+      z: (indexTip.z - indexMcp.z) / palmSize,
+    };
+    state._tapHist.push(sample);
+    if (state._tapHist.length > 6) state._tapHist.shift();
+
+    if (state._presentFrames >= 4 && state._tapCooldown <= 0 && state._tapHist.length >= 2) {
+      let minY = Infinity;
+      let minRelY = Infinity;
+      let maxBend = -Infinity;
+      let maxZ = -Infinity;
+      for (let i = 0; i < state._tapHist.length - 1; i += 1) {
+        const h = state._tapHist[i];
+        if (h.y < minY) minY = h.y;
+        if (h.relY < minRelY) minRelY = h.relY;
+        if (h.bend > maxBend) maxBend = h.bend;
+        if (h.z > maxZ) maxZ = h.z;
+      }
+
+      const dropY = sample.y - minY;
+      const dropRelY = sample.relY - minRelY;
+      const curlDrop = maxBend - sample.bend;
+      const pokeZ = maxZ - sample.z;
+
+      const airTap = dropY > 0.028 || dropRelY > 0.19 || curlDrop > 0.22 || pokeZ > 0.23;
+      if (airTap || state.pinchJustStarted) {
         state.tapJustTriggered = true;
-        state._tapCooldown = 0.28;
+        state._tapCooldown = 0.26;
+        state._tapHist = [sample];
       }
     }
-    state._prevTipY = indexTip.y;
-    state._prevRelY = relTipY;
 
     // Wrist-to-middle orientation angle
     const rawAngle = Math.atan2(middleMcp.y - wrist.y, middleMcp.x - wrist.x);

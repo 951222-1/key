@@ -26,16 +26,16 @@ app.innerHTML = `
 
   <!-- 3D-Projected Expedition Markers (Compact L/R Alternating TAP Footprints + Gate Badges) -->
   <div class="expedition-overlay" id="expeditionOverlay">
-    <button class="footprint-btn left-foot active" id="btnFootLeft" title="左手食指輕點桌面 / 點擊跨出左步">${makeFootprintSvg('L')}</button>
-    <button class="footprint-btn right-foot" id="btnFootRight" title="右手食指輕點桌面 / 點擊跨出右步">${makeFootprintSvg('R')}</button>
+    <button class="footprint-btn left-foot active" id="btnFootLeft" title="左手食指對空氣輕點 / 滑鼠左鍵跨出左步">${makeFootprintSvg('L')}</button>
+    <button class="footprint-btn right-foot" id="btnFootRight" title="右手食指對空氣輕點 / 滑鼠右鍵跨出右步">${makeFootprintSvg('R')}</button>
     <div id="gateBadgesLayer"></div>
   </div>
 
-  <!-- Compact Floating Linear Stage Progression Dock + Desk-Tap Walk Prompt -->
+  <!-- Compact Floating Linear Stage Progression Dock + Air-Tap Walk Prompt -->
   <div class="expedition-dock" id="expeditionDock">
     <div class="walk-guide" id="walkGuide">
       <span class="finger-ind lit" id="indLeft">👈 左食指 / 左鍵</span>
-      <span class="walk-guide-text" id="walkGuideText">左右手食指點桌面 或 滑鼠左右鍵輪流點擊往前走</span>
+      <span class="walk-guide-text" id="walkGuideText">左右手食指輪流對空氣輕點，或滑鼠左右鍵往前走</span>
       <span class="finger-ind" id="indRight">右食指 / 右鍵 👉</span>
     </div>
     <div class="dock-bar">
@@ -298,7 +298,7 @@ function updateWalkGuideUI() {
     btnFootRight.classList.add('active');
     indLeft.classList.add('lit');
     indRight.classList.add('lit');
-    walkGuideText.innerHTML = `已抵達 <strong>${nextStage.id}</strong>！輕點桌面或點擊閘門 <strong>進入開鎖</strong>`;
+    walkGuideText.innerHTML = `已抵達 <strong>${nextStage.id}</strong>！食指對空氣輕點或點滑鼠 <strong>進入開鎖</strong>`;
     return;
   }
 
@@ -350,10 +350,10 @@ function updateExpeditionTerminal() {
     termHint.textContent = `點擊下方路線節點或 3D 閘門即可重玩任意關卡。`;
   } else if (remaining > 0) {
     termBriefing.textContent = `前方目標：${nextStage.id} · ${nextStage.name}（距離還有 ${remaining} 步）。`;
-    termHint.textContent = `左右手食指輪流輕點桌面，或用滑鼠【左鍵 → 右鍵】輪流點畫面往前走！（目前輪到：${nextFoot === 'left' ? '左食指 / 左鍵' : '右食指 / 右鍵'}）`;
+    termHint.textContent = `左右手食指輪流對空氣下點／前戳（或滑鼠左鍵 → 右鍵）往前走！（目前輪到：${nextFoot === 'left' ? '左食指 / 左鍵' : '右食指 / 右鍵'}）`;
   } else {
     termBriefing.textContent = `已抵達機械閘門：${nextStage.id} · ${nextStage.name}（${nextStage.requiredHands === 1 ? '單手' : '雙手'}）。`;
-    termHint.textContent = `食指輕點桌面、點擊滑鼠左右鍵或 3D 閘門即可開始開鎖！`;
+    termHint.textContent = `食指對空氣輕點、點擊滑鼠左右鍵或 3D 閘門即可開始開鎖！`;
   }
   clearedText.textContent = `${stageManager.clearedIds.size} / ${stageManager.stages.length}`;
   updateWalkGuideUI();

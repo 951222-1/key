@@ -821,8 +821,8 @@
     {
       "id": "clear_c3",
       "speaker": "sylva",
-      "zh": "SYLVA：「這不是老頭子最寶貝的秘銀撬針嗎？有了它，接下來撬鎖容錯率高多了！……等等，懷錶背蓋刻著一組雙頻波形圖！我先幫你掃描存檔，這東西絕對有用！」",
-      "en": "Isn't that the old man's prized mithril pick? That'll give you much more room for error on the locks ahead! Wait... There's a dual-wave diagram engraved inside the watch's back cover! I'll scan and save it. This is bound to come in handy.",
+      "zh": "SYLVA：「這不是老頭子最寶貝的秘銀撬針嗎？有了它，接下來撬鎖容錯率高多了！……等等，這張拓印記下懷錶背蓋的雙頻波形輪廓！我先幫你掃描存檔，線索指向更深處。」",
+      "en": "Isn't that the old man's prized mithril pick? That'll give you much more room for error on the locks ahead! Wait... This rubbing traces the dual-wave engraving from the watch's back cover. I'll scan and save it; the clue points deeper into the roots.",
       "trigger": "storyClear",
       "priority": 2,
       "file": "audio/voice/clear_c3.mp3",
@@ -830,11 +830,11 @@
       "rate": "+0%",
       "pitch": "+0Hz",
       "label": "SYLVA",
-      "duration": 14.736,
-      "bytes": 236588,
-      "sha256": "c7ee590367668e4b8e73b659de4684e71643709bb298cf0d00d4b1dfaaa8b87a",
+      "duration": 14.976,
+      "bytes": 240428,
+      "sha256": "c0845b53eeb1237d2a00b29683356d649e9808a7ded36e64afc5218f451a0964",
       "decode_ok": true,
-      "source_hash": "c245388357cad3b9bdf9bfcab7158fd274a5302e4607ea610d33bde9408d1eca"
+      "source_hash": "b14cb40de1072677b7cc8edc1eb4feff680cc64493c48fe4b2af1a3ab24ec2eb"
     },
     {
       "id": "enter_j4",

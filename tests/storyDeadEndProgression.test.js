@@ -6,6 +6,8 @@ import { HeartFinaleLock } from '../src/locks/heartFinaleLock.js';
 import { StageManager } from '../src/game/stageManager.js';
 
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+const mazeGraphSource = readFileSync(new URL('../src/game/mazeGraph.js', import.meta.url), 'utf8');
+const voiceScriptSource = readFileSync(new URL('../src/game/voiceScript.js', import.meta.url), 'utf8');
 
 const tuneHands = (frequency, amplitude) => ({
   left: { present: true, cursor: { x: 0.4, y: 0.14 + (1 - frequency) * 0.72 } },
@@ -27,6 +29,16 @@ test('the mid-maze dead end gives the watch rubbing, not the true-ending watch',
   assert.ok(!middleCache.rewardItems.includes('old-watch'));
   assert.match(ITEMS['watch-rubbing'].desc, /C3|荊棘秘箱|拓印/);
   assert.match(ITEMS['watch-rubbing'].desc, /外輪廓.*不足以直接校準/);
+  assert.match(middleCache.storyClear, /拓印/);
+  assert.doesNotMatch(middleCache.storyClear, /懷錶背蓋刻著一組/);
+  const routeSummary = mazeGraphSource.match(/\/\/ 第二區：[^\n]+/)?.[0] ?? '';
+  assert.match(routeSummary, /C3 秘銀撬針.*懷錶拓印/);
+  assert.match(routeSummary, /C3S.*真懷錶/);
+  const c3VoiceStart = voiceScriptSource.indexOf('  C3: {');
+  const c4VoiceStart = voiceScriptSource.indexOf('  J4: {', c3VoiceStart);
+  const c3Voice = voiceScriptSource.slice(c3VoiceStart, c4VoiceStart);
+  assert.match(c3Voice, /rubbing/i);
+  assert.doesNotMatch(c3Voice, /diagram engraved inside the watch/i);
   assert.match(main, /'watch-rubbing',[\s\S]*?'resonance-wedge'/);
 });
 
@@ -59,12 +71,19 @@ test('the sealed cache requires both discoveries and shortcuts back into the lat
   assert.ok(MAZE_NODES.find((node) => node.id === 'C6').rewardItems.includes('sanctum-key'));
 });
 
-test('StageManager gate checks the optional items before opening the watch cache', () => {
+test('StageManager gate checks the optional items before opening the watch cache, including legacy saves', () => {
   const manager = Object.create(StageManager.prototype);
   manager.nodeMap = NODE_MAP;
   manager.inventory = new Set(['watch-rubbing']);
   assert.deepEqual(manager.getMissingItems('C7').map((item) => item.id), []);
   assert.deepEqual(manager.getMissingItems('C3S').map((item) => item.id), ['resonance-wedge']);
+
+  const legacy = Object.create(StageManager.prototype);
+  legacy.nodeMap = NODE_MAP;
+  legacy.inventory = new Set(['old-watch']);
+  assert.deepEqual(legacy.getMissingItems('C7').map((item) => item.id), []);
+  assert.deepEqual(legacy.getMissingItems('C3S').map((item) => item.id), ['resonance-wedge']);
+
   manager.inventory.add('resonance-wedge');
   assert.deepEqual(manager.getMissingItems('C3S').map((item) => item.id), []);
   assert.equal(manager.loadPuzzle('C3S'), true);
@@ -92,9 +111,31 @@ test('revisited cleared gates show completion copy instead of entry narration', 
   assert.match(hub.slice(clearedGate, entryCopy), /curNode\.storyClear/);
 });
 
-test('only the recovered watch enables ending C; endings A and B stay reachable', () => {
+test('the B3 preview preset includes the late-game requirement for testing ending C', () => {
+  const manager = Object.create(StageManager.prototype);
+  manager.nodeMap = NODE_MAP;
+  manager.clearedIds = new Set();
+  manager.visitedIds = new Set(['START']);
+  manager.inventory = new Set();
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { location: { search: '?jump=B3' } },
+  });
+  try {
+    manager._applyUrlJumpIfPresent();
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+    else delete globalThis.window;
+  }
+  assert.equal(manager.hasItem('old-watch'), true);
+  assert.equal(manager.hasItem('resonance-wedge'), true);
+});
+
+test('the watch plus late-game resonator unlock ending C; endings A and B stay reachable', () => {
   assert.notEqual(endingAt(0.54, 0.58), 'C');
-  assert.equal(endingAt(0.54, 0.58, ['old-watch']), 'C');
+  assert.notEqual(endingAt(0.54, 0.58, ['old-watch']), 'C');
+  assert.equal(endingAt(0.54, 0.58, ['old-watch', 'resonance-wedge']), 'C');
   assert.equal(endingAt(0.9, 0.9), 'A');
   assert.equal(endingAt(0.1, 0.1), 'B');
 });

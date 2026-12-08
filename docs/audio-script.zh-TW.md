@@ -53,7 +53,7 @@
 | `missing_r1` | SYLVA | missingHint | 14.496 |
 | `enter_j3` | SYLVA | storyEnter | 10.416 |
 | `enter_c3` | SYLVA | storyEnter | 6.192 |
-| `clear_c3` | SYLVA | storyClear | 14.736 |
+| `clear_c3` | SYLVA | storyClear | 14.976 |
 | `enter_j4` | SYLVA | storyEnter | 6.408 |
 | `enter_c4` | SYLVA | storyEnter | 4.824 |
 | `clear_c4` | SYLVA | storyClear | 9.336 |
@@ -361,9 +361,9 @@ Your master's hidden his private chest at the end of these thorns! There could b
 
 ## clear_c3
 
-Isn't that the old man's prized mithril pick? That'll give you much more room for error on the locks ahead! Wait... There's a dual-wave diagram engraved inside the watch's back cover! I'll scan and save it. This is bound to come in handy.
+Isn't that the old man's prized mithril pick? That'll give you much more room for error on the locks ahead! Wait... This rubbing traces the dual-wave engraving from the watch's back cover. I'll scan and save it; the clue points deeper into the roots.
 
-SYLVA：「這不是老頭子最寶貝的秘銀撬針嗎？有了它，接下來撬鎖容錯率高多了！……等等，懷錶背蓋刻著一組雙頻波形圖！我先幫你掃描存檔，這東西絕對有用！」
+SYLVA：「這不是老頭子最寶貝的秘銀撬針嗎？有了它，接下來撬鎖容錯率高多了！……等等，這張拓印記下懷錶背蓋的雙頻波形輪廓！我先幫你掃描存檔，線索指向更深處。」
 
 ## enter_j4
 

@@ -96,6 +96,7 @@ export class StageManager {
         this.inventory.add('emerald-crystal');
         this.inventory.add('firefly-wick');
         this.inventory.add('mithril-pick');
+        this.inventory.add('resonance-wedge');
         if (params.get('watch') !== '0') this.inventory.add('old-watch');
       }
       this.visitedIds.add(jump);
@@ -180,7 +181,10 @@ export class StageManager {
   getMissingItems(nodeId) {
     const node = this.nodeMap[nodeId];
     if (!node?.requiresItems?.length) return [];
-    return node.requiresItems.filter((id) => !this.inventory.has(id)).map((id) => ITEMS[id]);
+    // Existing saves may own the watch already; its engraving is equivalent to the rubbing.
+    const hasRequirement = (id) =>
+      this.inventory.has(id) || (id === 'watch-rubbing' && this.inventory.has('old-watch'));
+    return node.requiresItems.filter((id) => !hasRequirement(id)).map((id) => ITEMS[id]);
   }
 
   markVisited(nodeId) {

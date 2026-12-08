@@ -80,7 +80,7 @@ const STORY_EN = {
   },
   C3: {
     enter: "Your master's hidden his private chest at the end of these thorns! There could be something important inside.",
-    clear: "Isn't that the old man's prized mithril pick? That'll give you much more room for error on the locks ahead! Wait... There's a dual-wave diagram engraved inside the watch's back cover! I'll scan and save it. This is bound to come in handy.",
+    clear: "Isn't that the old man's prized mithril pick? That'll give you much more room for error on the locks ahead! Wait... This rubbing traces the dual-wave engraving from the watch's back cover. I'll scan and save it; the clue points deeper into the roots.",
   },
   J4: {
     enter: 'The great gate to the Resonance Hall is on the right! That locked coffer in the alcove to the left should hold its key.',

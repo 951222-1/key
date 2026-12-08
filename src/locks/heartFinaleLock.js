@@ -7,8 +7,8 @@ import { drawRivet, roundRectPath } from '../ui/metalArt.js';
  * Players physically tune the Emerald Clockwork Heart into one of 3 endings:
  * - Ending A (overload): Push BOTH hands HIGH (freq > 0.78 & amp > 0.78) -> Maximum Power Reboot
  * - Ending B (sleep):    Push BOTH hands LOW  (freq < 0.22 & amp < 0.22) -> Complete Hibernation
- * - Ending C (symbiosis, True Ending): ONLY available if player found 'old-watch' in C3!
- *   SYLVA projects the hidden Symbiosis Waveform (freq ~ 0.54, amp ~ 0.58) onto the oscilloscope!
+ * - Ending C (symbiosis, True Ending): ONLY available with 'old-watch' and 'resonance-wedge'!
+ *   The wedge stabilizes the watch's hidden waveform for the final tuning.
  */
 export class HeartFinaleLock extends BaseLock {
   constructor(config = {}) {
@@ -32,6 +32,7 @@ export class HeartFinaleLock extends BaseLock {
     this.activeChoice = null; // 'A' | 'B' | 'C'
     this.chosenEnding = null;
     this.hasWatch = false;
+    this.hasResonanceWedge = false;
     this.hint = '舉起雙手調整心臟輸出頻率與振幅，決定森林與村莊的命運！';
   }
 
@@ -41,6 +42,7 @@ export class HeartFinaleLock extends BaseLock {
     if (this.status === 'unlocked') return this.getTelemetry(events);
 
     this.hasWatch = Boolean(context.tools?.has('old-watch'));
+    this.hasResonanceWedge = Boolean(context.tools?.has('resonance-wedge'));
     const { left, right } = hands;
 
     if (left.present) {
@@ -57,6 +59,7 @@ export class HeartFinaleLock extends BaseLock {
     if (left.present && right.present) {
       const isSymbiosis =
         this.hasWatch &&
+        this.hasResonanceWedge &&
         Math.abs(this.curFreq - this.targetFreq) < 0.11 &&
         Math.abs(this.curAmp - this.targetAmp) < 0.11;
       const isOverload = this.curFreq > 0.77 && this.curAmp > 0.77;
@@ -101,8 +104,10 @@ export class HeartFinaleLock extends BaseLock {
 
       if (!left.present || !right.present) {
         this.hint = '請同時舉起雙手：左手高度＝頻率、右手高度＝振幅，決定心臟命運！';
-      } else if (this.hasWatch) {
+      } else if (this.hasWatch && this.hasResonanceWedge) {
         this.hint = 'SYLVA 已投射懷錶【隱藏共生波形】！對齊中央翠金虛線＝真結局｜全高＝強行重啟｜全低＝徹底休眠';
+      } else if (this.hasWatch) {
+        this.hint = '懷錶拓印記錄了共生波形，但仍需要根系共鳴楔穩定訊號；回第三區暗廊死路尋找楔子。';
       } else {
         this.hint = '無法算出平衡點… 雙手舉高＝最大功率重啟（救村莊）｜雙手壓低＝徹底歸零休眠（護森林）';
       }
@@ -172,7 +177,7 @@ export class HeartFinaleLock extends BaseLock {
     };
 
     // If player found the Pocket Watch, SYLVA projects the Hidden Symbiosis Waveform!
-    if (this.hasWatch) {
+    if (this.hasWatch && this.hasResonanceWedge) {
       drawWave(this.targetFreq, this.targetAmp, 'rgba(251, 191, 36, 0.85)', true, 2.5);
     }
 
@@ -194,7 +199,7 @@ export class HeartFinaleLock extends BaseLock {
       ctx.lineTo(gx, y0 + h);
       ctx.stroke();
 
-      if (this.hasWatch) {
+      if (this.hasWatch && this.hasResonanceWedge) {
         const ty = y0 + (1 - target) * h;
         drawGlowCircle(ctx, gx, ty, 6, HOLO_THEME.amber, 10, 1.5);
       }
@@ -234,9 +239,11 @@ export class HeartFinaleLock extends BaseLock {
         ? `🔥 過載重啟鎖定中 ${Math.round(this.progress * 100)}%`
         : this.activeChoice === 'B'
           ? `🌿 歸零休眠鎖定中 ${Math.round(this.progress * 100)}%`
-          : this.hasWatch
+          : this.hasWatch && this.hasResonanceWedge
             ? '懷錶共生波形已投射 — 自由選擇心臟命運'
-            : '雙手全高＝過載重啟 ｜ 雙手全低＝歸零休眠';
+            : this.hasWatch
+              ? '懷錶刻紋已記錄 — 尚缺根系共鳴楔，無法投射真結局波形'
+              : '雙手全高＝過載重啟 ｜ 雙手全低＝歸零休眠';
     drawHoloLabel(ctx, statusLabel, bounds.cx, barY + 26, liveColor, 11);
 
     ctx.restore();

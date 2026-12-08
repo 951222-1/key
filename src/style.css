@@ -215,7 +215,7 @@ body {
   flex-direction: column;
   align-items: center;
   pointer-events: auto;
-  width: min(560px, calc(100vw - 410px));
+  width: min(720px, calc(100vw - 380px));
 }
 
 .expedition-dock[hidden] {
@@ -275,12 +275,15 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 2px;
+  overflow-x: auto;
+  padding-bottom: 2px;
 }
 
 .dock-node-wrap {
   position: relative;
   flex: 1;
+  min-width: 38px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -289,9 +292,9 @@ body {
 .dock-node-wrap:not(:last-child)::after {
   content: '';
   position: absolute;
-  top: 13px;
-  left: calc(50% + 14px);
-  width: calc(100% - 28px);
+  top: 12px;
+  left: calc(50% + 13px);
+  width: calc(100% - 26px);
   height: 2.5px;
   border-radius: 2px;
   background: rgba(140, 160, 150, 0.24);
@@ -306,14 +309,14 @@ body {
 .dock-node {
   position: relative;
   z-index: 1;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: 2px solid rgba(168, 132, 64, 0.55);
   background: #141c19;
   color: #d9c38c;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 700;
   cursor: pointer;
   display: grid;
@@ -546,6 +549,60 @@ body {
 .cleared-counter .diamond {
   color: var(--amber);
   text-shadow: 0 0 8px var(--amber);
+}
+
+/* Key Pouch (shows collected chest keys for Boss Gates) */
+.key-pouch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.key-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  background: rgba(5, 18, 14, 0.78);
+  border: 1px solid rgba(140, 160, 150, 0.22);
+  color: rgba(209, 250, 229, 0.35);
+  white-space: nowrap;
+}
+
+.key-chip.owned {
+  border-color: var(--amber);
+  color: #fef3c7;
+  background: rgba(251, 191, 36, 0.16);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+}
+
+.reward-key-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 14px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid var(--amber);
+  color: #fef3c7;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.35);
+}
+
+.dock-node.chest {
+  border-color: rgba(251, 191, 36, 0.72);
+  color: #fde68a;
+}
+
+.dock-node.boss {
+  border-color: rgba(94, 234, 212, 0.8);
+  color: #99f6e4;
 }
 
 /* Bottom-Right Hand Cam PiP + Telemetry Bars (matching screenshot) */

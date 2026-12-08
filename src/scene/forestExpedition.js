@@ -87,22 +87,29 @@ export class ForestExpeditionScene {
     moon.castShadow = false;
     this.scene.add(moon);
 
-    // Winding forest ridge spline
+    // Winding forest ridge spline extending through 9 Trials -> Stone Forest Maze (6 Chests & Boss Gates)
     this.curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0.0, 0.0, 12),
-      new THREE.Vector3(-1.4, 0.35, -2),
-      new THREE.Vector3(1.8, 0.7, -16),
-      new THREE.Vector3(-1.2, 1.15, -31),
-      new THREE.Vector3(2.2, 1.55, -46),
-      new THREE.Vector3(-0.6, 1.9, -62),
-      new THREE.Vector3(1.5, 2.3, -78),
-      new THREE.Vector3(0.2, 2.6, -94),
+      new THREE.Vector3(-1.8, 0.4, -6),
+      new THREE.Vector3(2.2, 0.85, -24),
+      new THREE.Vector3(-1.6, 1.3, -44),
+      new THREE.Vector3(2.4, 1.75, -64),
+      new THREE.Vector3(-1.5, 2.2, -84),
+      new THREE.Vector3(2.0, 2.65, -104),
+      // Maze entrance curve (tighter labyrinth turns!)
+      new THREE.Vector3(-2.6, 3.1, -124),
+      new THREE.Vector3(3.0, 3.5, -144),
+      new THREE.Vector3(-2.4, 3.9, -164),
+      new THREE.Vector3(2.4, 4.3, -184),
+      new THREE.Vector3(0.0, 4.7, -204),
     ]);
 
-    // Gate positions along spline t (7 stages)
-    this.gateTs = this.stages.map((_, i) => 0.12 + (i / (this.stages.length - 1)) * 0.78);
-    this.standOffsetT = 0.038; // adventurer stands just in front of a gate
-    this.stepStrideT = 0.025; // ~5 alternating finger taps between gates
+    // Node positions along spline t (adapts smoothly to 15 stages)
+    const count = Math.max(2, this.stages.length);
+    const gapT = 0.86 / (count - 1);
+    this.gateTs = this.stages.map((_, i) => 0.065 + i * gapT);
+    this.standOffsetT = gapT * 0.28; // adventurer stands just in front of gate/chest
+    this.stepStrideT = gapT * 0.24; // ~4 alternating steps between adjacent nodes
 
     // Build 3D world
     this.bumpTex = createNoiseBumpTexture();
@@ -139,20 +146,20 @@ export class ForestExpeditionScene {
   }
 
   _sampleRidgeCenter(z) {
-    // Approximate spline X and Y for a given world Z (z goes from 12 down to -94)
-    const t = THREE.MathUtils.clamp((12 - z) / 106, 0, 1);
+    // Approximate spline X and Y for a given world Z (z goes from 12 down to -204)
+    const t = THREE.MathUtils.clamp((12 - z) / 216, 0, 1);
     return this.curve.getPointAt(t);
   }
 
   _buildTerrain() {
-    const width = 56;
-    const length = 122;
-    const segW = 92;
-    const segL = 175;
+    const width = 58;
+    const length = 238;
+    const segW = 90;
+    const segL = 270;
     const geom = new THREE.PlaneGeometry(width, length, segW, segL);
     geom.rotateX(-Math.PI / 2);
-    // Shift Z so terrain covers z = +18 to z = -104
-    geom.translate(0, 0, -43);
+    // Shift Z so terrain covers z = +20 to z = -218
+    geom.translate(0, 0, -99);
 
     const pos = geom.attributes.position;
     const colors = new Float32Array(pos.count * 3);
@@ -217,8 +224,8 @@ export class ForestExpeditionScene {
       flatShading: true,
     });
     const rand = mulberry32(101);
-    for (let i = 0; i < 65; i += 1) {
-      const t = 0.03 + (i / 65) * 0.9;
+    for (let i = 0; i < 130; i += 1) {
+      const t = 0.02 + (i / 130) * 0.94;
       const pt = this.curve.getPointAt(t);
       const stone = new THREE.Mesh(
         new THREE.CylinderGeometry(0.45 + rand() * 0.35, 0.55 + rand() * 0.35, 0.14, 6),
@@ -241,11 +248,11 @@ export class ForestExpeditionScene {
     const glowAmberMat = new THREE.MeshBasicMaterial({ color: 0xfcd34d });
 
     // Ancient tall forest trees along both flanks of the ridge
-    for (let i = 0; i < 110; i += 1) {
+    for (let i = 0; i < 200; i += 1) {
       const t = rand();
       const center = this.curve.getPointAt(t);
       const side = rand() > 0.5 ? 1 : -1;
-      const dist = 3.6 + rand() * 14.5;
+      const dist = 3.8 + rand() * 14.5;
       const x = center.x + side * dist;
       const z = center.z + (rand() - 0.5) * 3;
       const drop = Math.min(6.2, Math.pow(Math.max(0, dist - 2.2), 1.25) * 0.48);
@@ -277,9 +284,49 @@ export class ForestExpeditionScene {
       this.scene.add(tree);
     }
 
+    // Overgrown Stone Labyrinth Walls rising along Act II (after Trial 9, t > 0.58)
+    const mazeWallMat = new THREE.MeshStandardMaterial({
+      color: 0x202b27,
+      roughness: 0.9,
+      metalness: 0.18,
+      flatShading: true,
+    });
+    const mazeVineMat = new THREE.MeshStandardMaterial({ color: 0x1b4628, roughness: 0.9 });
+    for (let i = 0; i < 38; i += 1) {
+      const t = 0.59 + (i / 38) * 0.36;
+      const center = this.curve.getPointAt(t);
+      const tangent = this.curve.getTangentAt(t);
+      const angleY = Math.atan2(tangent.x, tangent.z);
+
+      for (const side of [-1, 1]) {
+        const wallH = 2.6 + rand() * 1.8;
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(0.95, wallH, 3.6), mazeWallMat);
+        // Perpendicular offset to left & right of maze path
+        const nx = Math.cos(angleY);
+        const nz = -Math.sin(angleY);
+        const dist = 3.0 + rand() * 0.55;
+        wall.position.set(center.x + nx * side * dist, center.y + wallH * 0.45 - 0.25, center.z + nz * side * dist);
+        wall.rotation.y = angleY + (rand() - 0.5) * 0.16;
+        wall.castShadow = true;
+        wall.receiveShadow = true;
+        this.scene.add(wall);
+
+        // Occasional overgrown vine draping down maze wall
+        if (rand() > 0.45) {
+          const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, wallH * 0.85, 5), mazeVineMat);
+          drape.position.set(
+            wall.position.x - nx * side * 0.5,
+            wall.position.y,
+            wall.position.z - nz * side * 0.5,
+          );
+          this.scene.add(drape);
+        }
+      }
+    }
+
     // Craggy mossy boulders & glowing teal-mint bioluminescent fungi along the ridge edges
     // (Matching the subtle glowing cyan dots on dark rocks in the reference screenshot!)
-    for (let i = 0; i < 130; i += 1) {
+    for (let i = 0; i < 200; i += 1) {
       const t = 0.02 + rand() * 0.94;
       const center = this.curve.getPointAt(t);
       const side = rand() > 0.5 ? 1 : -1;
@@ -339,6 +386,12 @@ export class ForestExpeditionScene {
       color: 0x1d4728,
       roughness: 0.9,
     });
+    const chestWoodMat = new THREE.MeshStandardMaterial({
+      color: 0x3b2a1c,
+      roughness: 0.82,
+      metalness: 0.22,
+      flatShading: true,
+    });
 
     this.stages.forEach((stage, idx) => {
       const t = this.gateTs[idx];
@@ -350,92 +403,209 @@ export class ForestExpeditionScene {
       group.position.copy(pt);
       group.rotation.y = angleY;
 
+      if (stage.kind === 'chest') {
+        // === 3D VINE-WRAPPED TREASURE CHEST ON MOSSY STONE SHRINE ===
+        const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.38, 0.42, 8), pillarMat);
+        pedestal.position.y = 0.21;
+        pedestal.receiveShadow = true;
+        group.add(pedestal);
+
+        const chestBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.78, 0.96), chestWoodMat);
+        chestBase.position.y = 0.8;
+        chestBase.castShadow = true;
+        group.add(chestBase);
+
+        // Brass iron bands around chest base
+        for (const bx of [-0.52, 0.52]) {
+          const band = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.82, 1.02), brassMat);
+          band.position.set(bx, 0.8, 0);
+          group.add(band);
+        }
+
+        // Front brass clasp
+        const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.1), brassMat);
+        clasp.position.set(0, 1.02, -0.5);
+        group.add(clasp);
+
+        // Hinged chest lid (pivots at back edge z = +0.46 to swing open!)
+        const lidPivot = new THREE.Group();
+        lidPivot.position.set(0, 1.18, 0.46);
+        const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.36, 0.98), chestWoodMat);
+        lidMesh.position.set(0, 0.18, -0.46);
+        lidPivot.add(lidMesh);
+        const lidTrim = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.1, 1.02), brassMat);
+        lidTrim.position.set(0, 0.06, -0.46);
+        lidPivot.add(lidTrim);
+        group.add(lidPivot);
+
+        // Tangled 3D vines wrapping around the chest!
+        const vineWrapGroup = new THREE.Group();
+        const wrap1 = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.065, 6, 16), vineMat);
+        wrap1.position.set(-0.22, 0.98, 0);
+        wrap1.rotation.set(0.2, 0.75, 0.3);
+        vineWrapGroup.add(wrap1);
+        const wrap2 = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.06, 6, 16), vineMat);
+        wrap2.position.set(0.24, 0.96, 0);
+        wrap2.rotation.set(-0.25, -0.65, -0.2);
+        vineWrapGroup.add(wrap2);
+        group.add(vineWrapGroup);
+
+        // Inner golden key crystal glow (revealed brightly when lid opens!)
+        const coreMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+        const keyCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), coreMat);
+        keyCrystal.position.set(0, 1.35, 0);
+        group.add(keyCrystal);
+
+        const beaconMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+        const glowSprite = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: this.lanternGlowTex,
+            color: 0xfbbf24,
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          }),
+        );
+        glowSprite.scale.set(2.4, 2.4, 1);
+        glowSprite.position.set(0, 1.65, 0);
+        group.add(glowSprite);
+
+        const gateLight = new THREE.PointLight(0xfbbf24, 3.2, 11, 1.6);
+        gateLight.position.set(0, 2.0, -0.6);
+        group.add(gateLight);
+
+        const hitMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 2.4, 2.2),
+          new THREE.MeshBasicMaterial({ visible: false }),
+        );
+        hitMesh.position.set(0, 1.1, 0);
+        hitMesh.userData.stageIndex = idx;
+        group.add(hitMesh);
+
+        this.scene.add(group);
+        this.gates.push({
+          stageIndex: idx,
+          stageId: stage.id,
+          kind: 'chest',
+          t,
+          group,
+          lidPivot,
+          vineWrapGroup,
+          keyCrystal,
+          coreMat,
+          beaconMat,
+          glowSprite,
+          gateLight,
+          hitMesh,
+          openProgress: 0,
+          targetOpen: 0,
+          state: 'locked',
+          badgeHeight: 2.55,
+        });
+        return;
+      }
+
+      // === TRIAL GATE OR GRAND BOSS VAULT GATE ===
+      const isBoss = stage.kind === 'boss';
+      const sc = isBoss ? 1.24 : 1.0;
+
       // Left & right weathered steel-stone pillars
-      const pillarGeom = new THREE.BoxGeometry(0.68, 3.6, 0.78);
+      const pillarGeom = new THREE.BoxGeometry(0.68 * sc, 3.6 * sc, 0.78 * sc);
       const leftPillar = new THREE.Mesh(pillarGeom, pillarMat);
-      leftPillar.position.set(-1.75, 1.75, 0);
+      leftPillar.position.set(-1.75 * sc, 1.75 * sc, 0);
       leftPillar.castShadow = true;
       leftPillar.receiveShadow = true;
       group.add(leftPillar);
 
       const rightPillar = new THREE.Mesh(pillarGeom, pillarMat);
-      rightPillar.position.set(1.75, 1.75, 0);
+      rightPillar.position.set(1.75 * sc, 1.75 * sc, 0);
       rightPillar.castShadow = true;
       rightPillar.receiveShadow = true;
       group.add(rightPillar);
 
       // Overhead heavy mechanical arch beam
-      const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.58, 0.92), pillarMat);
-      lintel.position.set(0, 3.65, 0);
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.5 * sc, 0.58 * sc, 0.92 * sc), pillarMat);
+      lintel.position.set(0, 3.65 * sc, 0);
       lintel.castShadow = true;
       group.add(lintel);
 
       // Brass trim bands & creeping vines on archway
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(4.62, 0.12, 0.98), brassMat);
-      trim.position.set(0, 3.36, 0);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(4.62 * sc, 0.14 * sc, 0.98 * sc), brassMat);
+      trim.position.set(0, 3.36 * sc, 0);
       group.add(trim);
 
-      const vineArc = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.08, 6, 14, Math.PI), vineMat);
-      vineArc.position.set(-0.9, 3.35, 0.45);
+      const vineArc = new THREE.Mesh(new THREE.TorusGeometry(1.1 * sc, 0.08, 6, 14, Math.PI), vineMat);
+      vineArc.position.set(-0.9 * sc, 3.35 * sc, -0.45 * sc);
       vineArc.rotation.z = -0.35;
       group.add(vineArc);
 
+      if (stage.hasVines) {
+        // Extra hanging vines draping across the doorway for vine-trial gates!
+        for (const vx of [-0.7, 0.1, 0.8]) {
+          const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.035, 2.8, 5), vineMat);
+          drape.position.set(vx, 2.0, -0.32);
+          drape.rotation.z = vx * 0.12;
+          group.add(drape);
+        }
+      }
+
       // Sliding heavy steel barrier doors (left + right halves)
-      const doorGeom = new THREE.BoxGeometry(1.42, 3.25, 0.28);
+      const doorGeom = new THREE.BoxGeometry(1.42 * sc, 3.25 * sc, 0.28 * sc);
       const leftDoor = new THREE.Mesh(doorGeom, doorMat);
-      leftDoor.position.set(-0.72, 1.62, 0);
+      leftDoor.position.set(-0.72 * sc, 1.62 * sc, 0);
       group.add(leftDoor);
 
       const rightDoor = new THREE.Mesh(doorGeom, doorMat);
-      rightDoor.position.set(0.72, 1.62, 0);
+      rightDoor.position.set(0.72 * sc, 1.62 * sc, 0);
       group.add(rightDoor);
 
       // Central rotating 3D brass lock wheel mounted facing the approaching adventurer
       const wheelGroup = new THREE.Group();
-      wheelGroup.position.set(0, 1.65, -0.24);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.09, 8, 18), brassMat);
+      wheelGroup.position.set(0, 1.65 * sc, -0.24 * sc);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56 * sc, 0.09 * sc, 8, 18), brassMat);
       wheelGroup.add(rim);
       for (let s = 0; s < 4; s += 1) {
-        const spoke = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.08, 0.08), brassMat);
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(1.05 * sc, 0.08 * sc, 0.08 * sc), brassMat);
         spoke.rotation.z = (s * Math.PI) / 4;
         wheelGroup.add(spoke);
       }
-      const coreMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
-      const coreGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), coreMat);
+      const coreMat = new THREE.MeshBasicMaterial({ color: isBoss ? 0x5eead4 : 0xfbbf24 });
+      const coreGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.2 * sc, 0), coreMat);
       wheelGroup.add(coreGem);
       group.add(wheelGroup);
 
-      // Move gate point light slightly toward the adventurer side so it glints off the brass wheel
-      const gateLight = new THREE.PointLight(0xfbbf24, 2.4, 10, 1.7);
-      gateLight.position.set(0, 2.3, -0.95);
+      // Gate point light facing adventurer so it glints off the brass wheel
+      const gateLight = new THREE.PointLight(isBoss ? 0x5eead4 : 0xfbbf24, isBoss ? 3.5 : 2.4, 11, 1.6);
+      gateLight.position.set(0, 2.3 * sc, -0.95 * sc);
       group.add(gateLight);
 
       // Top beacon crystal
-      const beaconMat = new THREE.MeshBasicMaterial({ color: 0x5eead4 });
-      const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), beaconMat);
-      beacon.position.set(0, 4.25, 0);
+      const beaconMat = new THREE.MeshBasicMaterial({ color: isBoss ? 0xfbbf24 : 0x5eead4 });
+      const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.24 * sc, 0), beaconMat);
+      beacon.position.set(0, 4.25 * sc, 0);
       group.add(beacon);
 
       const glowSprite = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: this.emeraldGlowTex,
-          color: 0xfbbf24,
+          color: isBoss ? 0x5eead4 : 0xfbbf24,
           transparent: true,
-          opacity: 0.75,
+          opacity: 0.78,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
         }),
       );
-      glowSprite.scale.set(2.2, 2.2, 1);
-      glowSprite.position.set(0, 4.25, 0);
+      glowSprite.scale.set(2.4 * sc, 2.4 * sc, 1);
+      glowSprite.position.set(0, 4.25 * sc, 0);
       group.add(glowSprite);
 
       // Invisible click hitbox covering the gate
       const hitMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(4.4, 4.4, 2.2),
+        new THREE.BoxGeometry(4.4 * sc, 4.4 * sc, 2.2),
         new THREE.MeshBasicMaterial({ visible: false }),
       );
-      hitMesh.position.set(0, 2.0, 0);
+      hitMesh.position.set(0, 2.0 * sc, 0);
       hitMesh.userData.stageIndex = idx;
       group.add(hitMesh);
 
@@ -443,6 +613,8 @@ export class ForestExpeditionScene {
       this.gates.push({
         stageIndex: idx,
         stageId: stage.id,
+        kind: stage.kind ?? 'trial',
+        scaleFactor: sc,
         t,
         group,
         leftDoor,
@@ -455,7 +627,8 @@ export class ForestExpeditionScene {
         hitMesh,
         openProgress: 0,
         targetOpen: 0,
-        state: 'locked', // 'cleared' | 'current' | 'locked'
+        state: 'locked',
+        badgeHeight: 4.65 * sc,
       });
     });
   }
@@ -571,7 +744,7 @@ export class ForestExpeditionScene {
   }
 
   _buildFireflies() {
-    const count = 220;
+    const count = 340;
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const rand = mulberry32(777);
@@ -796,10 +969,11 @@ export class ForestExpeditionScene {
 
     const gateAnchors = this.gates.map((g) => {
       const top = g.group.position.clone();
-      top.y += 4.65;
+      top.y += g.badgeHeight ?? 4.65;
       return {
         stageIndex: g.stageIndex,
         stageId: g.stageId,
+        kind: g.kind,
         state: g.state,
         ...project(top),
       };
@@ -812,7 +986,7 @@ export class ForestExpeditionScene {
   }
 
   getDistanceMeters() {
-    return Math.round(this.currentT * 120);
+    return Math.round(this.currentT * 200);
   }
 
   resize() {
@@ -835,7 +1009,7 @@ export class ForestExpeditionScene {
     // Adventurer walking along ridge spline
     if (this.isWalking) {
       const diff = this.targetT - this.currentT;
-      const speed = 0.088; // brisk responsive stride per finger tap
+      const speed = 0.058; // brisk responsive stride scaled for 12-stage ridge
       const step = Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
       this.currentT += step;
       this._walkPhase += dt * 13 * this._stepSwingDir;
@@ -853,18 +1027,31 @@ export class ForestExpeditionScene {
       this._placeAdventurerAt(this.currentT, 0);
     }
 
-    // Animate gate doors opening & brass gears spinning
+    // Animate gate doors sliding open OR treasure chest lids swinging open!
     for (const g of this.gates) {
       g.openProgress += (g.targetOpen - g.openProgress) * Math.min(1, dt * 3.2);
-      const slide = g.openProgress * 1.18;
-      g.leftDoor.position.x = -0.72 - slide;
-      g.rightDoor.position.x = 0.72 + slide;
-      g.wheelGroup.position.x = slide * 1.05;
-      g.wheelGroup.rotation.z = g.state === 'cleared'
-        ? this.time * 0.9
-        : g.state === 'current'
-          ? Math.sin(this.time * 1.8) * 0.25
-          : 0;
+
+      if (g.kind === 'chest') {
+        // Hinged chest lid swings open + vine wraps shrink away + golden key crystal floats!
+        g.lidPivot.rotation.x = g.openProgress * 1.35;
+        const vineScale = Math.max(0.01, 1 - g.openProgress);
+        g.vineWrapGroup.scale.setScalar(vineScale);
+        g.vineWrapGroup.visible = g.openProgress < 0.92;
+        g.keyCrystal.rotation.y = this.time * 2.2;
+        g.keyCrystal.position.y = 1.25 + g.openProgress * 0.55 + Math.sin(this.time * 3) * 0.08;
+        g.keyCrystal.visible = g.openProgress > 0.15;
+      } else {
+        const sc = g.scaleFactor ?? 1;
+        const slide = g.openProgress * 1.18 * sc;
+        g.leftDoor.position.x = -0.72 * sc - slide;
+        g.rightDoor.position.x = 0.72 * sc + slide;
+        g.wheelGroup.position.x = slide * 1.05;
+        g.wheelGroup.rotation.z = g.state === 'cleared'
+          ? this.time * 0.9
+          : g.state === 'current'
+            ? Math.sin(this.time * 1.8) * 0.25
+            : 0;
+      }
 
       if (g.state === 'current') {
         const pulse = 0.8 + Math.sin(this.time * 3.4) * 0.25;

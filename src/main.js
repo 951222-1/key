@@ -2,6 +2,7 @@ import './style.css';
 import { HandTracker } from './vision/handTracker.js';
 import { GestureEngine } from './input/gestureEngine.js';
 import { StageManager } from './game/stageManager.js';
+import { KEYS } from './game/stages.js';
 import { AudioSynth } from './game/audioSynth.js';
 import { StageRenderer } from './ui/stageRenderer.js';
 import { ForestExpeditionScene } from './scene/forestExpedition.js';
@@ -72,14 +73,15 @@ app.innerHTML = `
       <button class="icon-btn" id="btnMute" title="音效開關">音效</button>
     </div>
 
-    <!-- Bottom-Left FLARE / PULSE Button (matching screenshot!) -->
+    <!-- Bottom-Left FLARE / PULSE Button + Key Pouch -->
     <div class="bottom-left">
       <button class="pulse-btn" id="btnPulse" title="施放森林照明彈 / 脈衝掃描">✦</button>
       <span class="pulse-label" id="pulseLabel">FLARE</span>
       <div class="cleared-counter">
         <span class="diamond">◆</span>
-        <span id="clearedText">0 / 7</span>
+        <span id="clearedText">0 / 15</span>
       </div>
+      <div class="key-pouch" id="keyPouch"></div>
     </div>
 
     <!-- Bottom-Right Hand Cam PiP + Telemetry -->
@@ -110,7 +112,7 @@ app.innerHTML = `
       <span id="stripStage">SYLVA RIDGE <strong>T1</strong></span>
       <span id="stripMode">STEPS <strong>0</strong></span>
       <span id="stripHands">DEPTH <strong>10m</strong></span>
-      <span id="stripTime">CLEARED <strong>0 / 7</strong></span>
+      <span id="stripTime">CLEARED <strong>0 / 15</strong></span>
     </footer>
   </div>
 
@@ -142,6 +144,7 @@ const stripMode = document.querySelector('#stripMode');
 const stripHands = document.querySelector('#stripHands');
 const stripTime = document.querySelector('#stripTime');
 const clearedText = document.querySelector('#clearedText');
+const keyPouch = document.querySelector('#keyPouch');
 const btnPulse = document.querySelector('#btnPulse');
 const pulseLabel = document.querySelector('#pulseLabel');
 const btnHub = document.querySelector('#btnHub');
@@ -216,15 +219,26 @@ function formatTime(sec) {
   return `${mm}:${ss}`;
 }
 
+function renderKeyPouch() {
+  const allKeys = Object.values(KEYS);
+  keyPouch.innerHTML = allKeys
+    .map((k) => {
+      const owned = stageManager.collectedKeys.has(k.id);
+      return `<span class="key-chip ${owned ? 'owned' : ''}" title="${k.desc}">🗝️ ${owned ? k.name : '未取得'}</span>`;
+    })
+    .join('');
+}
+
 function renderExpeditionDock() {
   const clearedCount = stageManager.clearedIds.size;
   const total = stageManager.stages.length;
   const nextIdx = stageManager.getNextPlayableIndex();
+  const nextSt = stageManager.stages[nextIdx];
   const allCleared = clearedCount >= total;
 
   dockTitle.textContent = allCleared
-    ? `EXPEDITION COMPLETE // 全部 ${total} 座古林機械閘門已開啟`
-    : `FOREST EXPEDITION // 沿著山脊路線一關一關往前探索（${clearedCount} / ${total}）`;
+    ? `LABYRINTH CLEARED // 翡翠齒輪迷宮全數征服（${total} / ${total}）`
+    : `${nextSt.act} // 進度 ${clearedCount} / ${total} · 鑰匙 ${stageManager.collectedKeys.size} / 3`;
 
   dockBtnCam.classList.toggle('active', preferredMode === 'camera');
   dockBtnMouse.classList.toggle('active', preferredMode === 'mouse');
@@ -234,16 +248,26 @@ function renderExpeditionDock() {
       const cleared = stageManager.clearedIds.has(st.id);
       const unlocked = stageManager.isStageUnlocked(idx);
       const isNext = !allCleared && idx === nextIdx;
+      const kindCls = st.kind === 'chest' ? 'chest' : st.kind === 'boss' ? 'boss' : '';
       const cls = cleared ? 'cleared' : isNext ? 'current' : unlocked ? '' : 'locked';
+      const icon = cleared
+        ? '✓'
+        : !unlocked
+          ? (st.kind === 'chest' ? '🎁' : st.kind === 'boss' ? '🏛️' : '🔒')
+          : st.kind === 'chest'
+            ? '🎁'
+            : st.kind === 'boss'
+              ? '🗝️'
+              : st.id;
       return `
         <div class="dock-node-wrap ${cls}">
           <button
-            class="dock-node ${cls}"
+            class="dock-node ${kindCls} ${cls}"
             data-index="${idx}"
             ${unlocked ? '' : 'disabled'}
-            title="${st.name}"
+            title="${st.act}｜${st.name}"
           >
-            ${cleared ? '✓' : unlocked ? st.id : '🔒'}
+            ${icon}
           </button>
           <span class="dock-node-label">${st.id}</span>
         </div>
@@ -257,7 +281,7 @@ function renderExpeditionDock() {
     });
   });
 
-  // Update floating 3D gate badge labels
+  // Update floating 3D gate/chest badge labels
   gateBadgeButtons.forEach((btn, idx) => {
     const st = stageManager.stages[idx];
     const cleared = stageManager.clearedIds.has(st.id);
@@ -266,12 +290,15 @@ function renderExpeditionDock() {
     btn.disabled = !unlocked;
     btn.className = `gate-badge ${cleared ? 'cleared' : isNext ? 'current' : unlocked ? '' : 'locked'}`;
     const shortName = st.name.replace(/^[^：]+：/, '');
+    const prefix = st.kind === 'chest' ? '🎁' : st.kind === 'boss' ? '🏛️' : '◈';
     btn.textContent = cleared
       ? `✓ ${st.id} ${shortName}`
       : isNext
-        ? `◈ ${st.id} ${shortName}`
+        ? `${prefix} ${st.id} ${shortName}`
         : `🔒 ${st.id}`;
   });
+
+  renderKeyPouch();
 }
 
 function updateWalkGuideUI() {
@@ -344,18 +371,20 @@ function updateExpeditionTerminal() {
   const allCleared = stageManager.clearedIds.size >= stageManager.stages.length;
   const remaining = expedition.getRemainingStepsToGate(nextIdx);
 
-  termSector.textContent = `SYLVA-AI // EXPEDITION RIDGE`;
+  termSector.textContent = `SYLVA-AI // ${nextStage.act}`;
   if (allCleared) {
-    termBriefing.textContent = `古林深處的所有機械閘門均已解開。點擊路線上任一閘門可再次挑戰。`;
+    termBriefing.textContent = `【翡翠齒輪迷宮】全部考驗、寶箱與三座大關皆已解開！你可以點擊任一節點重溫。`;
     termHint.textContent = `點擊下方路線節點或 3D 閘門即可重玩任意關卡。`;
   } else if (remaining > 0) {
-    termBriefing.textContent = `前方目標：${nextStage.id} · ${nextStage.name}（距離還有 ${remaining} 步）。`;
-    termHint.textContent = `左右手食指輪流對空氣下點／前戳（或滑鼠左鍵 → 右鍵）往前走！（目前輪到：${nextFoot === 'left' ? '左食指 / 左鍵' : '右食指 / 右鍵'}）`;
+    termBriefing.textContent = nextStage.storyEnter;
+    termHint.textContent = `距離【${nextStage.id}】剩 ${remaining} 步 — 左右手食指對空氣輕點（或滑鼠左→右鍵）往前走！（輪到：${nextFoot === 'left' ? '左食指/左鍵' : '右食指/右鍵'}）`;
   } else {
-    termBriefing.textContent = `已抵達機械閘門：${nextStage.id} · ${nextStage.name}（${nextStage.requiredHands === 1 ? '單手' : '雙手'}）。`;
-    termHint.textContent = `食指對空氣輕點、點擊滑鼠左右鍵或 3D 閘門即可開始開鎖！`;
+    termBriefing.textContent = nextStage.storyEnter;
+    const actionWord = nextStage.kind === 'chest' ? '打開藤蔓寶箱' : nextStage.kind === 'boss' ? '插入鑰匙挑戰大關' : '開始開鎖考驗';
+    termHint.textContent = `已抵達【${nextStage.name}】！食指輕點、點滑鼠左右鍵或點擊目標即可${actionWord}！`;
   }
   clearedText.textContent = `${stageManager.clearedIds.size} / ${stageManager.stages.length}`;
+  renderKeyPouch();
   updateWalkGuideUI();
 }
 
@@ -417,29 +446,40 @@ function syncStageUI() {
   stripStage.innerHTML = `STAGE <strong>${st.id} · ${st.name}</strong>`;
   stripMode.innerHTML = `MODE <strong>${st.requiredHands === 1 ? '1-HAND' : '2-HANDS'}</strong>`;
   clearedText.textContent = `${stageManager.clearedIds.size} / ${stageManager.stages.length}`;
+  renderKeyPouch();
 }
 
 function showStageClearModal(allClear) {
   const clearedIdx = stageManager.stageIndex;
   const st = stageManager.currentStage;
-  modalEyebrow.textContent = allClear ? 'MISSION COMPLETE // ALL GATES OPENED' : `GATE UNLOCKED // ${st.sector}`;
-  modalTitle.textContent = allClear ? '聖樹古林全數通關！' : `${st.name} 破解成功！`;
-  modalDesc.innerHTML = allClear
-    ? `太厲害了！冒險家已解開古林深處全部 ${stageManager.stages.length} 道機械鎖。<br/>回到 3D 森林探險介面可檢視所有已開啟的閘門或重玩。`
-    : `通關時間：<strong>${formatTime(stageManager.stageElapsed)}</strong><br/>閘門已經打開！要直接破解下一關，還是回到 3D 森林看冒險家往前推進？`;
+  const awardedKey = stageManager.lastAwardedKey;
+
+  if (allClear) {
+    modalEyebrow.textContent = 'EPILOGUE // SYLVA LABYRINTH CONQUERED';
+    modalTitle.textContent = '聖樹核心甦醒・迷宮全破！';
+  } else if (st.kind === 'chest') {
+    modalEyebrow.textContent = `TREASURE OPENED // ${st.sector}`;
+    modalTitle.textContent = `🎁 寶箱開啟！獲得秘鑰`;
+  } else if (st.kind === 'boss') {
+    modalEyebrow.textContent = `BOSS GATE BREACHED // ${st.sector}`;
+    modalTitle.textContent = `🏛️ ${st.name} 突破成功！`;
+  } else {
+    modalEyebrow.textContent = `TRIAL PASSED // ${st.sector}`;
+    modalTitle.textContent = `${st.name} 通過！`;
+  }
+
+  const keyBanner = awardedKey
+    ? `<div class="reward-key-banner">🗝️ 獲得關鍵道具：【${awardedKey.name}】</div><br/>`
+    : '';
+
+  modalDesc.innerHTML = `${keyBanner}${st.storyClear}<br/><br/>通關時間：<strong>${formatTime(stageManager.stageElapsed)}</strong>`;
 
   modalActions.innerHTML = allClear
-    ? `<button class="btn-primary" id="btnBackToHub">回到 3D 探險主介面</button><button class="btn-secondary" id="btnReplayAll">從第 1 關重玩</button>`
-    : `<button class="btn-primary" id="btnNextStage">繼續下一關 →</button><button class="btn-secondary" id="btnBackToHub">回到主介面（往前走）</button><button class="btn-secondary" id="btnReplayStage">重玩本關</button>`;
+    ? `<button class="btn-primary" id="btnBackToHub">回到主介面</button><button class="btn-secondary" id="btnReplayAll">從頭再玩一次</button>`
+    : `<button class="btn-primary" id="btnBackToHub">回到主介面</button><button class="btn-secondary" id="btnReplayStage">再玩一次</button>`;
 
   modalBackdrop.hidden = false;
 
-  document.querySelector('#btnNextStage')?.addEventListener('click', () => {
-    stageManager.nextStage();
-    lastStageState = 'playing';
-    syncStageUI();
-    modalBackdrop.hidden = true;
-  });
   document.querySelector('#btnBackToHub')?.addEventListener('click', () => {
     openHub({ startFromClearedIndex: clearedIdx });
   });
@@ -450,7 +490,13 @@ function showStageClearModal(allClear) {
     modalBackdrop.hidden = true;
   });
   document.querySelector('#btnReplayAll')?.addEventListener('click', () => {
-    enterStage(0);
+    stageManager.resetAllProgress();
+    expedition.stepsCount = 0;
+    const startT = Math.max(0.02, expedition.gateTs[0] - expedition.standOffsetT - expedition.stepStrideT * 2.5);
+    expedition.currentT = startT;
+    expedition.targetT = startT;
+    nextFoot = 'left';
+    openHub();
   });
 }
 
@@ -708,7 +754,7 @@ function tick(now) {
       // Show badge only for immediate nearby gate inside the clear viewport safe zone
       const distT = Math.abs(expedition.gateTs[idx] - expedition.currentT);
       const inSafeZone = ga.y > 145 && ga.y < window.innerHeight - 135;
-      if (ga.visible && distT < 0.14 && inSafeZone) {
+      if (ga.visible && distT < 0.085 && inSafeZone) {
         btn.style.display = 'block';
         btn.style.left = `${ga.x}px`;
         btn.style.top = `${ga.y}px`;

@@ -2,7 +2,12 @@ import { SlideBoltLock } from '../locks/slideBoltLock.js';
 import { RotaryDialLock } from '../locks/rotaryDialLock.js';
 import { DualSyncLock } from '../locks/dualSyncLock.js';
 import { PinTumblerLock } from '../locks/pinTumblerLock.js';
-import { STAGES } from './stages.js';
+import { RuneKeypadLock } from '../locks/runeKeypadLock.js';
+import { GearAlignLock } from '../locks/gearAlignLock.js';
+import { DualLockpickLock } from '../locks/dualLockpickLock.js';
+import { VineClearLock } from '../locks/vineClearLock.js';
+import { KeyInsertLock } from '../locks/keyInsertLock.js';
+import { STAGES, KEYS } from './stages.js';
 
 function instantiateModule(modConfig, index) {
   const cfg = { id: `mod-${index}`, ...modConfig };
@@ -15,6 +20,16 @@ function instantiateModule(modConfig, index) {
       return new DualSyncLock(cfg);
     case 'pin-tumbler':
       return new PinTumblerLock(cfg);
+    case 'rune-keypad':
+      return new RuneKeypadLock(cfg);
+    case 'gear-align':
+      return new GearAlignLock(cfg);
+    case 'lockpick':
+      return new DualLockpickLock(cfg);
+    case 'vine-clear':
+      return new VineClearLock(cfg);
+    case 'key-insert':
+      return new KeyInsertLock(cfg);
     default:
       return new SlideBoltLock(cfg);
   }
@@ -30,6 +45,8 @@ export class StageManager {
     this.transitionTimer = 0;
     this.stageElapsed = 0;
     this.clearedIds = this._loadProgress();
+    this.collectedKeys = this._loadKeys();
+    this.lastAwardedKey = null;
     this.pulseTimer = 0;
     this.pulseCooldown = 0;
     this.loadStage(this.getNextPlayableIndex());
@@ -45,9 +62,25 @@ export class StageManager {
     return new Set();
   }
 
+  _loadKeys() {
+    try {
+      const raw = localStorage.getItem('sylva_collected_keys');
+      if (raw) return new Set(JSON.parse(raw));
+    } catch {
+      // ignore storage errors
+    }
+    // Derive keys automatically from already-cleared chests if storage was migrated
+    const derived = new Set();
+    for (const st of this.stages) {
+      if (st.rewardKey && this.clearedIds.has(st.id)) derived.add(st.rewardKey);
+    }
+    return derived;
+  }
+
   _saveProgress() {
     try {
       localStorage.setItem('sylva_cleared_stages', JSON.stringify([...this.clearedIds]));
+      localStorage.setItem('sylva_collected_keys', JSON.stringify([...this.collectedKeys]));
     } catch {
       // ignore storage errors
     }
@@ -55,14 +88,27 @@ export class StageManager {
 
   resetAllProgress() {
     this.clearedIds.clear();
+    this.collectedKeys.clear();
+    this.lastAwardedKey = null;
     this._saveProgress();
     this.loadStage(0);
   }
 
+  hasKey(keyId) {
+    return !keyId || this.collectedKeys.has(keyId);
+  }
+
+  getKeyInfo(keyId) {
+    return KEYS[keyId] ?? null;
+  }
+
   isStageUnlocked(index) {
     if (index === 0) return true;
+    const st = this.stages[index];
     const prev = this.stages[index - 1];
-    return prev ? this.clearedIds.has(prev.id) : false;
+    if (!prev || !this.clearedIds.has(prev.id)) return false;
+    if (st?.requiresKey && !this.collectedKeys.has(st.requiresKey)) return false;
+    return true;
   }
 
   getNextPlayableIndex() {
@@ -163,6 +209,11 @@ export class StageManager {
         this.transitionTimer = 1.05;
       } else {
         this.clearedIds.add(this.currentStage.id);
+        this.lastAwardedKey = null;
+        if (this.currentStage.rewardKey && !this.collectedKeys.has(this.currentStage.rewardKey)) {
+          this.collectedKeys.add(this.currentStage.rewardKey);
+          this.lastAwardedKey = KEYS[this.currentStage.rewardKey] ?? null;
+        }
         this._saveProgress();
         this.stageState = this.stageIndex + 1 >= this.stages.length ? 'all-clear' : 'stage-clear';
       }

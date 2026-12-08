@@ -334,8 +334,8 @@ export const MAZE_NODES = [
     requiredHands: 2,
     storyEnter: 'SYLVA：「第九道認證！右手鋼撬針找甜蜜點、左手握拳試轉——證明你的手藝吧！」',
     storyClear: 'SYLVA：「九道認證全數通過。前面那個箱子……老頭子果然留了東西給你。」',
-    briefing: '右手移動食指找上方鋼撬針甜蜜點，左手「握拳」轉動鎖芯 90°；震動卡住時先鬆開左手再微調！',
-    modules: [{ type: 'lockpick', title: '迷宮入口古銅鎖孔', sweetSpotDeg: -58, sweetTolerance: 16 }],
+    briefing: '右手沿上方弧線找共鳴區，右下角聲波平穩時先保持不動；左手握拳慢慢轉到 90°，若震動就立刻鬆開左手再微調。',
+    modules: [{ type: 'lockpick', title: '迷宮入口古銅鎖孔', sweetSpotDeg: -58, sweetTolerance: 28, strainRate: 0.36 }],
   },
   {
     id: 'C0',

@@ -18,6 +18,7 @@ export class DualLockpickLock extends BaseLock {
     });
     this.sweetSpotDeg = config.sweetSpotDeg ?? -62; // range [-155 .. -25]
     this.sweetTolerance = config.sweetTolerance ?? 14;
+    this.strainRate = config.strainRate ?? 0.72;
     this.reset();
   }
 
@@ -48,7 +49,7 @@ export class DualLockpickLock extends BaseLock {
     const { left, right } = hands;
     const hasMithril = Boolean(context.tools?.has('mithril-pick'));
     const effectiveTol = this.sweetTolerance + (hasMithril ? 7 : 0);
-    const strainRate = hasMithril ? 0.42 : 0.72;
+    const strainRate = hasMithril ? 0.42 : this.strainRate;
 
     // Left hand applies tension with FIST
     const applyingTension = Boolean(left.present && left.fist);
@@ -115,10 +116,14 @@ export class DualLockpickLock extends BaseLock {
       this.hint = '需要雙手：右手調整上方撬針角度，左手握拳試轉鎖芯。';
     } else if (applyingTension && this.shake > 0) {
       this.hint = '鎖芯卡住震動中！請先「鬆開左手」，再微微移動右手換個角度試探！';
+    } else if (applyingTension && angleErr > effectiveTol) {
+      this.hint = '撬針還沒對準共鳴區！先鬆開左手，沿上方弧線微調右手；鎖芯震動時也要立刻放開。';
     } else if (applyingTension) {
-      this.hint = '角度很準！左手繼續握拳轉到底！';
+      this.hint = '角度已進入共鳴區！保持右手不動，左手握拳慢慢轉到 90°。';
+    } else if (angleErr <= effectiveTol) {
+      this.hint = '找到共鳴區了！右手先保持不動，再用左手握拳慢慢轉到 90°。';
     } else {
-      this.hint = '右手左右移動對準甜蜜點（看右下角聲波最平穩處），再「左手握拳」試轉鎖芯！';
+      this.hint = '右手沿上方弧線移動，找甜蜜點（右下角聲波最平穩處）；找到前先別握拳，震動就鬆開微調。';
     }
 
     return this.getTelemetry(events);

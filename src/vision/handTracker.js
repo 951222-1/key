@@ -92,40 +92,29 @@ export class HandTracker {
     const rawHands = result.landmarks ?? [];
     const rawHandedness = result.handedness ?? [];
 
-    const parsed = rawHands.map((landmarks, idx) => {
+    const parsed = rawHands.map((landmarks) => {
       const mirrored = landmarks.map((pt) => ({
         x: 1 - pt.x,
         y: pt.y,
         z: pt.z,
       }));
-      // MediaPipe HandLandmarker reports handedness assuming a mirrored (selfie) view,
-      // so 'Left' corresponds to the user's physical left hand and 'Right' to the right hand.
-      const cat = rawHandedness[idx]?.[0]?.categoryName ?? '';
-      const physical = cat === 'Left' ? 'left' : cat === 'Right' ? 'right' : null;
       const centerX = mirrored[9].x;
-      return { landmarks: mirrored, physical, centerX };
+      return { landmarks: mirrored, centerX };
     });
 
     let left = null;
     let right = null;
 
     if (parsed.length === 1) {
-      const h = parsed[0];
-      if (h.physical === 'left') left = h.landmarks;
-      else if (h.physical === 'right') right = h.landmarks;
-      else if (h.centerX < 0.5) left = h.landmarks;
-      else right = h.landmarks;
+      // Assign by screen side so left half controls L and right half controls R
+      if (parsed[0].centerX < 0.5) left = parsed[0].landmarks;
+      else right = parsed[0].landmarks;
     } else if (parsed.length >= 2) {
-      // If both have distinct physical labels, trust them; otherwise sort by screen X
-      const [a, b] = parsed;
-      if (a.physical && b.physical && a.physical !== b.physical) {
-        left = a.physical === 'left' ? a.landmarks : b.landmarks;
-        right = a.physical === 'right' ? a.landmarks : b.landmarks;
-      } else {
-        const sorted = [a, b].sort((p, q) => p.centerX - q.centerX);
-        left = sorted[0].landmarks;
-        right = sorted[1].landmarks;
-      }
+      // Always assign by mirrored screen X (leftmost = L, rightmost = R)
+      // so hands never cross or swap when turning palm / back of hand.
+      const sorted = [parsed[0], parsed[1]].sort((p, q) => p.centerX - q.centerX);
+      left = sorted[0].landmarks;
+      right = sorted[1].landmarks;
     }
 
     return { left, right, updated: true };

@@ -167,7 +167,8 @@ export class GestureEngine {
     const rawAngle = Math.atan2(middleMcp.y - wrist.y, middleMcp.x - wrist.x);
     state.angle = rawAngle;
 
-    if (state.fist) state.gestureLabel = 'FIST';
+    if (state.pinch && !state.fist) state.gestureLabel = 'PINCH';
+    else if (state.fist) state.gestureLabel = 'FIST';
     else if (state.pinch) state.gestureLabel = 'PINCH';
     else if (state.openPalm) state.gestureLabel = 'PALM';
     else state.gestureLabel = 'POINT';

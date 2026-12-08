@@ -147,7 +147,15 @@ app.innerHTML = `
       <div id="modalRewards"></div>
       <p id="modalDesc"></p>
       <div class="modal-actions" id="modalActions"></div>
+      <div class="modal-hand-tip" id="modalHandTip">👆 用手指對準按鈕並「對空氣點一下 / 輕捏」（或停留 0.9 秒）即可按下</div>
     </div>
+  </div>
+
+  <!-- Holographic Finger Cursor for Pressing Modal Buttons Hands-Free -->
+  <div class="modal-hand-cursor" id="modalHandCursor">
+    <svg class="dwell-ring" viewBox="0 0 56 56">
+      <circle id="dwellCircle" cx="28" cy="28" r="24" stroke-dasharray="151" stroke-dashoffset="151" />
+    </svg>
   </div>
 `;
 
@@ -205,6 +213,8 @@ const modalTitle = document.querySelector('#modalTitle');
 const modalRewards = document.querySelector('#modalRewards');
 const modalDesc = document.querySelector('#modalDesc');
 const modalActions = document.querySelector('#modalActions');
+const modalHandCursor = document.querySelector('#modalHandCursor');
+const dwellCircle = document.querySelector('#dwellCircle');
 const proverbBanner = document.querySelector('#proverbBanner');
 
 const tracker = new HandTracker();
@@ -228,6 +238,78 @@ let proverbTimer = null;
 let junctionIdleSec = 0;
 let junctionHintShown = false;
 let lastLockpickWarnShown = 0;
+let modalOpenedAt = 0;
+let modalHoverBtn = null;
+let modalDwellSec = 0;
+
+function updateModalHandPointer(dt, hands, now) {
+  const modalOpen = !modalBackdrop.hidden;
+  const hand = hands.primary;
+
+  if (!modalOpen || inputMode !== 'camera' || !hand?.present) {
+    modalHandCursor.style.display = 'none';
+    if (modalHoverBtn) {
+      modalHoverBtn.classList.remove('hand-hover');
+      modalHoverBtn = null;
+    }
+    modalDwellSec = 0;
+    return;
+  }
+
+  // Map hand cursor smoothly across the full viewport
+  const px = hand.cursor.x * window.innerWidth;
+  const py = hand.cursor.y * window.innerHeight;
+  modalHandCursor.style.display = 'grid';
+  modalHandCursor.style.left = `${px}px`;
+  modalHandCursor.style.top = `${py}px`;
+
+  // Hit-test all visible buttons inside #modalActions (with generous 14px padding!)
+  const buttons = Array.from(modalActions.querySelectorAll('button'));
+  let hitBtn = null;
+  for (const btn of buttons) {
+    const r = btn.getBoundingClientRect();
+    if (px >= r.left - 14 && px <= r.right + 14 && py >= r.top - 14 && py <= r.bottom + 14) {
+      hitBtn = btn;
+      break;
+    }
+  }
+
+  if (modalHoverBtn && modalHoverBtn !== hitBtn) {
+    modalHoverBtn.classList.remove('hand-hover');
+    modalDwellSec = 0;
+  }
+  modalHoverBtn = hitBtn;
+
+  const readyToClick = now - modalOpenedAt > 650; // brief grace period right after modal appears
+  const pressed = hand.pinchJustStarted || hand.tapJustTriggered;
+
+  modalHandCursor.classList.toggle('hovering', Boolean(hitBtn));
+  modalHandCursor.classList.toggle('pressing', Boolean(hitBtn && (hand.pinch || pressed)));
+
+  if (hitBtn) {
+    hitBtn.classList.add('hand-hover');
+    if (readyToClick) {
+      modalDwellSec += dt;
+      const dwellFrac = Math.min(1, modalDwellSec / 0.9);
+      dwellCircle.style.strokeDashoffset = String(151 * (1 - dwellFrac));
+
+      if (pressed || modalDwellSec >= 0.9) {
+        audio.play('snap');
+        modalDwellSec = 0;
+        hitBtn.classList.remove('hand-hover');
+        modalHoverBtn = null;
+        modalHandCursor.style.display = 'none';
+        hitBtn.click();
+        return;
+      }
+    } else {
+      dwellCircle.style.strokeDashoffset = '151';
+    }
+  } else {
+    modalDwellSec = 0;
+    dwellCircle.style.strokeDashoffset = '151';
+  }
+}
 
 function showProverbFlash(text) {
   if (!text) return;
@@ -252,6 +334,8 @@ function openLoreReader(itemId) {
   `;
   modalDesc.textContent = '';
   modalActions.innerHTML = `<button class="btn-primary" id="btnCloseLore">收起文件</button>`;
+  modalOpenedAt = performance.now();
+  modalDwellSec = 0;
   modalBackdrop.hidden = false;
   document.querySelector('#btnCloseLore')?.addEventListener('click', () => {
     modalBackdrop.hidden = true;
@@ -729,6 +813,8 @@ function showStageClearModal(allClear) {
     ? `<button class="btn-primary" id="btnBackToHub">回到主介面</button><button class="btn-secondary" id="btnReplayAll">從頭再玩一次</button>`
     : `<button class="btn-primary" id="btnBackToHub">回到主介面</button><button class="btn-secondary" id="btnReplayStage">再玩一次</button>`;
 
+  modalOpenedAt = performance.now();
+  modalDwellSec = 0;
   modalBackdrop.hidden = false;
 
   document.querySelector('#btnBackToHub')?.addEventListener('click', () => {
@@ -1023,13 +1109,19 @@ function tick(now) {
   if (inHub) {
     stageManager.totalElapsed += dt;
 
-    // Air-tap gestures for walking, L×2 left turn, R×2 right turn, LR×2 turn back!
-    if (inputMode === 'camera') {
-      const lTap = hands.left.tapJustTriggered;
-      const rTap = hands.right.tapJustTriggered;
-      if (lTap && rTap) handleMazeTap('both');
-      else if (lTap) handleMazeTap('left');
-      else if (rTap) handleMazeTap('right');
+    // If a Lore Reader modal is open on the Hub, let hand pointer press its close button instead of walking!
+    if (!modalBackdrop.hidden) {
+      updateModalHandPointer(dt, hands, now);
+    } else {
+      modalHandCursor.style.display = 'none';
+      // Air-tap gestures for walking, L×2 left turn, R×2 right turn, LR×2 turn back!
+      if (inputMode === 'camera') {
+        const lTap = hands.left.tapJustTriggered;
+        const rTap = hands.right.tapJustTriggered;
+        if (lTap && rTap) handleMazeTap('both');
+        else if (lTap) handleMazeTap('left');
+        else if (rTap) handleMazeTap('right');
+      }
     }
 
     expedition.update(dt);
@@ -1162,6 +1254,7 @@ function tick(now) {
     renderer.renderMain(dt, stageManager, hands);
     if (inputMode === 'camera') renderer.renderHandCam(hands, false);
     renderer.renderWaveform(telemetry.resonance ?? 0.2, telemetry.tension ?? 0);
+    updateModalHandPointer(dt, hands, now);
   }
 
   requestAnimationFrame(tick);

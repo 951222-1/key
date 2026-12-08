@@ -411,52 +411,54 @@ body {
   pointer-events: auto;
 }
 
-/* Top-Left AI Terminal Box (matching screenshot) */
+/* Top-Left AI Terminal Box (Enlarged & high-contrast for story readability) */
 .terminal-box {
   position: absolute;
   top: 18px;
   left: 18px;
-  width: min(440px, calc(100vw - 120px));
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: 6px;
-  padding: 10px 14px 12px;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 0 28px rgba(74, 222, 128, 0.08), inset 0 0 18px rgba(94, 234, 212, 0.04);
+  width: min(560px, calc(100vw - 265px));
+  background: rgba(5, 20, 15, 0.84);
+  border: 1px solid rgba(94, 234, 212, 0.44);
+  border-radius: 8px;
+  padding: 13px 18px 15px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 32px rgba(0, 0, 0, 0.55), 0 0 28px rgba(74, 222, 128, 0.1);
 }
 
 .terminal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   color: var(--mint);
-  padding-bottom: 7px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid rgba(94, 234, 212, 0.18);
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(94, 234, 212, 0.22);
 }
 
 .terminal-head .dot {
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--emerald);
   box-shadow: 0 0 8px var(--emerald);
-  margin-right: 7px;
+  margin-right: 8px;
 }
 
 .terminal-body {
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--text);
+  font-size: 16px;
+  line-height: 1.65;
+  color: #f0fdf4;
+  font-weight: 500;
 }
 
 .terminal-hint {
-  margin-top: 6px;
-  font-size: 12px;
-  color: var(--amber);
+  margin-top: 8px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #fcd34d;
 }
 
 .cursor-block {
@@ -744,24 +746,24 @@ body {
 
 .reward-item-card {
   width: 100%;
-  background: rgba(251, 191, 36, 0.1);
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  border-radius: 8px;
-  padding: 8px 12px;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.52);
+  border-radius: 10px;
+  padding: 11px 16px;
   text-align: left;
 }
 
 .reward-item-card .r-head {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
   color: #fef3c7;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
 
 .reward-item-card .r-desc {
-  font-size: 11px;
-  color: var(--mint);
-  line-height: 1.4;
+  font-size: 13.5px;
+  color: #a7f3d0;
+  line-height: 1.55;
 }
 
 /* Locksmith Proverb Floating Banner (T1~T9 unlock flash!) */
@@ -771,18 +773,19 @@ body {
   left: 50%;
   transform: translateX(-50%) translateY(-16px);
   z-index: 40;
-  padding: 10px 22px;
+  padding: 12px 26px;
   border-radius: 999px;
-  background: rgba(6, 22, 16, 0.94);
-  border: 1px solid rgba(251, 191, 36, 0.6);
+  background: rgba(6, 22, 16, 0.96);
+  border: 1.5px solid rgba(251, 191, 36, 0.7);
   color: #fef3c7;
-  font-size: 13px;
+  font-size: 16px;
+  font-weight: 600;
   letter-spacing: 0.04em;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 22px rgba(251, 191, 36, 0.25);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 24px rgba(251, 191, 36, 0.3);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.4s ease, transform 0.4s ease;
-  max-width: min(560px, 90vw);
+  max-width: min(680px, 92vw);
   text-align: center;
 }
 
@@ -806,34 +809,35 @@ body {
 
 /* Collectible Letter / Diary / Pocket Watch parchment box inside Modal */
 .letter-box {
-  margin: 10px 0 14px;
-  padding: 14px 16px;
-  border-radius: 8px;
-  background: rgba(20, 17, 11, 0.85);
-  border: 1px solid rgba(217, 195, 140, 0.45);
+  margin: 12px 0 18px;
+  padding: 18px 22px;
+  border-radius: 10px;
+  background: rgba(22, 19, 12, 0.9);
+  border: 1.5px solid rgba(217, 195, 140, 0.55);
   text-align: left;
-  font-size: 12.5px;
-  line-height: 1.75;
-  color: #f5ebd1;
+  font-size: 16px;
+  line-height: 1.85;
+  color: #fef3c7;
   white-space: pre-line;
-  max-height: 220px;
+  max-height: 300px;
   overflow-y: auto;
 }
 
 .letter-sub {
-  font-size: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
   color: var(--amber);
   letter-spacing: 0.08em;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 /* Ending Tag Pill in Epilogue Modal */
 .ending-tag {
   display: inline-block;
-  margin: 4px 0 12px;
-  padding: 6px 16px;
+  margin: 4px 0 14px;
+  padding: 8px 20px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.08em;
   border: 1.5px solid var(--emerald);
@@ -843,14 +847,16 @@ body {
 }
 
 .sylva-quote {
-  margin: 8px 0 12px;
-  padding: 8px 12px;
-  border-left: 3px solid var(--mint);
-  background: rgba(94, 234, 212, 0.07);
+  margin: 10px 0 16px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--mint);
+  background: rgba(94, 234, 212, 0.1);
+  border-radius: 0 8px 8px 0;
   text-align: left;
-  font-size: 12px;
-  line-height: 1.55;
-  color: #a7f3d0;
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.65;
+  color: #d1fae5;
 }
 
 /* Bottom-Right Hand Cam PiP + Telemetry Bars (matching screenshot) */
@@ -1088,71 +1094,148 @@ body {
 }
 
 .modal-card {
-  width: min(460px, 90vw);
-  background: rgba(5, 20, 15, 0.94);
-  border: 1px solid var(--panel-border);
-  border-radius: 10px;
-  padding: 24px 26px;
-  box-shadow: 0 0 40px rgba(74, 222, 128, 0.14);
+  width: min(650px, 92vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: rgba(5, 20, 15, 0.96);
+  border: 1.5px solid rgba(94, 234, 212, 0.48);
+  border-radius: 12px;
+  padding: 30px 34px;
+  box-shadow: 0 0 50px rgba(74, 222, 128, 0.18), 0 20px 60px rgba(0, 0, 0, 0.8);
   text-align: center;
 }
 
 .modal-eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.16em;
   color: var(--mint);
-  margin: 0 0 8px;
+  margin: 0 0 10px;
 }
 
 .modal-card h1 {
-  margin: 0 0 10px;
-  font-size: 22px;
-  color: var(--text);
+  margin: 0 0 14px;
+  font-size: 27px;
+  color: #fef3c7;
+  line-height: 1.3;
 }
 
 .modal-card p {
-  margin: 0 0 18px;
-  font-size: 13px;
-  line-height: 1.65;
-  color: var(--muted);
+  margin: 0 0 22px;
+  font-size: 16.5px;
+  line-height: 1.8;
+  color: #ecfdf5;
 }
 
 .modal-actions {
   display: flex;
-  gap: 10px;
+  gap: 16px;
   justify-content: center;
   flex-wrap: wrap;
 }
 
 .btn-primary,
 .btn-secondary {
+  position: relative;
+  overflow: hidden;
   font-family: var(--mono);
-  font-size: 13px;
-  padding: 10px 18px;
-  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 14px 28px;
+  min-width: 164px;
+  border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.18s ease;
 }
 
 .btn-primary {
-  background: rgba(74, 222, 128, 0.2);
-  border: 1px solid var(--emerald);
+  background: rgba(74, 222, 128, 0.22);
+  border: 1.5px solid var(--emerald);
   color: var(--text);
-  box-shadow: 0 0 18px rgba(74, 222, 128, 0.25);
+  box-shadow: 0 0 20px rgba(74, 222, 128, 0.28);
 }
 
-.btn-primary:hover {
-  background: rgba(74, 222, 128, 0.35);
+.btn-primary:hover,
+.btn-primary.hand-hover {
+  background: rgba(74, 222, 128, 0.42);
+  transform: scale(1.04);
+  box-shadow: 0 0 28px rgba(74, 222, 128, 0.65);
 }
 
 .btn-secondary {
-  background: rgba(94, 234, 212, 0.08);
-  border: 1px solid rgba(94, 234, 212, 0.32);
+  background: rgba(94, 234, 212, 0.09);
+  border: 1.5px solid rgba(94, 234, 212, 0.38);
   color: var(--mint);
 }
 
-.btn-secondary:hover {
-  background: rgba(94, 234, 212, 0.18);
+.btn-secondary:hover,
+.btn-secondary.hand-hover {
+  background: rgba(94, 234, 212, 0.24);
+  transform: scale(1.04);
+  border-color: var(--amber);
+  color: #fef3c7;
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.45);
+}
+
+.modal-hand-tip {
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--mint);
+  opacity: 0.85;
+}
+
+/* Holographic Finger Pointer Cursor over Modals */
+.modal-hand-cursor {
+  position: fixed;
+  z-index: 60;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid var(--amber);
+  background: rgba(251, 191, 36, 0.18);
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.75);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: none;
+  place-items: center;
+  transition: width 0.1s ease, height 0.1s ease, border-color 0.1s ease;
+}
+
+.modal-hand-cursor::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fef3c7;
+}
+
+.modal-hand-cursor.hovering {
+  width: 44px;
+  height: 44px;
+  border-color: var(--emerald);
+  background: rgba(74, 222, 128, 0.24);
+  box-shadow: 0 0 24px rgba(74, 222, 128, 0.9);
+}
+
+.modal-hand-cursor.pressing {
+  width: 24px;
+  height: 24px;
+  border-color: #ffffff;
+  background: rgba(74, 222, 128, 0.65);
+}
+
+.modal-hand-cursor .dwell-ring {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  transform: rotate(-90deg);
+}
+
+.modal-hand-cursor .dwell-ring circle {
+  fill: none;
+  stroke: #4ade80;
+  stroke-width: 3.5;
+  stroke-linecap: round;
 }
 
 /* Linear Stage Progression Hub Screen */

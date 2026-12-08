@@ -31,7 +31,7 @@ export class DualLockpickLock extends BaseLock {
     this.hint = '右手移動食指調整「鋼撬針」角度尋找甜蜜點，左手「握拳」施力轉動鎖芯！';
   }
 
-  update(dt, hands) {
+  update(dt, hands, context = {}) {
     this.time += dt;
     const events = [];
     if (this.status === 'unlocked') return this.getTelemetry(events);
@@ -46,6 +46,9 @@ export class DualLockpickLock extends BaseLock {
     }
 
     const { left, right } = hands;
+    const hasMithril = Boolean(context.tools?.has('mithril-pick'));
+    const effectiveTol = this.sweetTolerance + (hasMithril ? 7 : 0);
+    const strainRate = hasMithril ? 0.42 : 0.72;
 
     // Left hand applies tension with FIST
     const applyingTension = Boolean(left.present && left.fist);
@@ -64,8 +67,8 @@ export class DualLockpickLock extends BaseLock {
     const angleErr = Math.abs(this.pickAngleDeg - this.sweetSpotDeg);
     // Max rotation allowed by current pick precision
     let maxAllowedRot = 90;
-    if (angleErr > this.sweetTolerance) {
-      const excess = clamp((angleErr - this.sweetTolerance) / 65, 0, 1);
+    if (angleErr > effectiveTol) {
+      const excess = clamp((angleErr - effectiveTol) / 65, 0, 1);
       maxAllowedRot = Math.max(8, 82 * (1 - excess));
     }
 
@@ -81,7 +84,7 @@ export class DualLockpickLock extends BaseLock {
         this.shake = 0;
       } else if (maxAllowedRot < 88) {
         // Bound against pins! Vibrates & builds strain
-        this.strain = Math.min(1, this.strain + dt * 0.72);
+        this.strain = Math.min(1, this.strain + dt * strainRate);
         this.shake = 3.5 + this.strain * 4;
         events.push('warn');
         if (this.strain >= 1) {

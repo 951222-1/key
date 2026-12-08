@@ -7,7 +7,8 @@ import { GearAlignLock } from '../locks/gearAlignLock.js';
 import { DualLockpickLock } from '../locks/dualLockpickLock.js';
 import { VineClearLock } from '../locks/vineClearLock.js';
 import { KeyInsertLock } from '../locks/keyInsertLock.js';
-import { STAGES, KEYS } from './stages.js';
+import { RepairPartLock } from '../locks/repairPartLock.js';
+import { MAZE_NODES, NODE_MAP, ITEMS } from './mazeGraph.js';
 
 function instantiateModule(modConfig, index) {
   const cfg = { id: `mod-${index}`, ...modConfig };
@@ -30,57 +31,90 @@ function instantiateModule(modConfig, index) {
       return new VineClearLock(cfg);
     case 'key-insert':
       return new KeyInsertLock(cfg);
+    case 'repair-part':
+      return new RepairPartLock(cfg);
     default:
       return new SlideBoltLock(cfg);
   }
 }
 
+const STORAGE_KEY = 'sylva_labyrinth_save_v2';
+
 export class StageManager {
   constructor() {
-    this.stages = STAGES;
-    this.stageIndex = 0;
+    this.nodes = MAZE_NODES;
+    this.nodeMap = NODE_MAP;
+    this.itemsCatalog = ITEMS;
+
+    this.clearedIds = new Set();
+    this.visitedIds = new Set(['START']);
+    this.inventory = new Set();
+    this.currentNodeId = 'START';
+    this.totalElapsed = 0;
+
+    // Active lock puzzle state
+    this.activePuzzleNodeId = null;
     this.modules = [];
     this.activeModuleIndex = 0;
     this.stageState = 'playing'; // 'playing' | 'layer-clear' | 'stage-clear' | 'all-clear'
     this.transitionTimer = 0;
     this.stageElapsed = 0;
-    this.clearedIds = this._loadProgress();
-    this.collectedKeys = this._loadKeys();
-    this.lastAwardedKey = null;
+    this.lastAwardedItems = [];
     this.pulseTimer = 0;
     this.pulseCooldown = 0;
-    this.loadStage(this.getNextPlayableIndex());
+
+    this._loadSave();
+    this._applyUrlJumpIfPresent();
   }
 
-  _loadProgress() {
+  _applyUrlJumpIfPresent() {
     try {
-      const raw = localStorage.getItem('sylva_cleared_stages');
-      if (raw) return new Set(JSON.parse(raw));
+      const params = new URLSearchParams(window.location.search);
+      const jump = params.get('jump');
+      if (!jump || !this.nodeMap[jump]) return;
+      // Preview preset: unlock Trials + Apprentice Chest + Compass so forks & mini-map can be tested directly
+      const trialIds = ['START', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'C0'];
+      trialIds.forEach((id) => {
+        this.visitedIds.add(id);
+        if (id !== 'START') this.clearedIds.add(id);
+      });
+      this.inventory.add('forest-compass');
+      this.visitedIds.add(jump);
+      this.currentNodeId = jump;
+    } catch {
+      // ignore URL errors
+    }
+  }
+
+  _loadSave() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (Array.isArray(data.clearedIds)) this.clearedIds = new Set(data.clearedIds);
+      if (Array.isArray(data.visitedIds)) this.visitedIds = new Set(data.visitedIds);
+      if (Array.isArray(data.inventory)) this.inventory = new Set(data.inventory);
+      if (data.currentNodeId && this.nodeMap[data.currentNodeId]) {
+        this.currentNodeId = data.currentNodeId;
+      }
+      if (typeof data.totalElapsed === 'number') this.totalElapsed = data.totalElapsed;
     } catch {
       // ignore storage errors
     }
-    return new Set();
   }
 
-  _loadKeys() {
+  _save() {
     try {
-      const raw = localStorage.getItem('sylva_collected_keys');
-      if (raw) return new Set(JSON.parse(raw));
-    } catch {
-      // ignore storage errors
-    }
-    // Derive keys automatically from already-cleared chests if storage was migrated
-    const derived = new Set();
-    for (const st of this.stages) {
-      if (st.rewardKey && this.clearedIds.has(st.id)) derived.add(st.rewardKey);
-    }
-    return derived;
-  }
-
-  _saveProgress() {
-    try {
-      localStorage.setItem('sylva_cleared_stages', JSON.stringify([...this.clearedIds]));
-      localStorage.setItem('sylva_collected_keys', JSON.stringify([...this.collectedKeys]));
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          clearedIds: [...this.clearedIds],
+          visitedIds: [...this.visitedIds],
+          inventory: [...this.inventory],
+          currentNodeId: this.currentNodeId,
+          totalElapsed: Math.round(this.totalElapsed),
+        }),
+      );
     } catch {
       // ignore storage errors
     }
@@ -88,38 +122,21 @@ export class StageManager {
 
   resetAllProgress() {
     this.clearedIds.clear();
-    this.collectedKeys.clear();
-    this.lastAwardedKey = null;
-    this._saveProgress();
-    this.loadStage(0);
+    this.visitedIds = new Set(['START']);
+    this.inventory.clear();
+    this.currentNodeId = 'START';
+    this.totalElapsed = 0;
+    this.activePuzzleNodeId = null;
+    this.lastAwardedItems = [];
+    this._save();
   }
 
-  hasKey(keyId) {
-    return !keyId || this.collectedKeys.has(keyId);
+  get currentNode() {
+    return this.nodeMap[this.currentNodeId] ?? this.nodes[0];
   }
 
-  getKeyInfo(keyId) {
-    return KEYS[keyId] ?? null;
-  }
-
-  isStageUnlocked(index) {
-    if (index === 0) return true;
-    const st = this.stages[index];
-    const prev = this.stages[index - 1];
-    if (!prev || !this.clearedIds.has(prev.id)) return false;
-    if (st?.requiresKey && !this.collectedKeys.has(st.requiresKey)) return false;
-    return true;
-  }
-
-  getNextPlayableIndex() {
-    for (let i = 0; i < this.stages.length; i += 1) {
-      if (!this.clearedIds.has(this.stages[i].id)) return i;
-    }
-    return this.stages.length - 1;
-  }
-
-  get currentStage() {
-    return this.stages[this.stageIndex];
+  get activePuzzleNode() {
+    return this.nodeMap[this.activePuzzleNodeId] ?? null;
   }
 
   get activeLock() {
@@ -130,39 +147,101 @@ export class StageManager {
     return this.pulseTimer > 0;
   }
 
-  loadStage(index) {
-    this.stageIndex = Math.max(0, Math.min(this.stages.length - 1, index));
-    const stage = this.currentStage;
-    this.modules = stage.modules.map((m, i) => instantiateModule(m, i));
+  hasItem(id) {
+    return this.inventory.has(id);
+  }
+
+  getMissingItems(nodeId) {
+    const node = this.nodeMap[nodeId];
+    if (!node?.requiresItems?.length) return [];
+    return node.requiresItems.filter((id) => !this.inventory.has(id)).map((id) => ITEMS[id]);
+  }
+
+  markVisited(nodeId) {
+    if (!this.nodeMap[nodeId]) return;
+    this.visitedIds.add(nodeId);
+    this.currentNodeId = nodeId;
+    this._save();
+  }
+
+  canPassNode(nodeId) {
+    const node = this.nodeMap[nodeId];
+    if (!node) return false;
+    if (node.kind === 'start' || node.kind === 'junction') return true;
+    return this.clearedIds.has(nodeId);
+  }
+
+  isPlayablePuzzleNode(nodeId) {
+    const node = this.nodeMap[nodeId];
+    return Boolean(node && node.modules && node.modules.length > 0);
+  }
+
+  getTotalPuzzleCount() {
+    return this.nodes.filter((n) => n.modules && n.modules.length > 0).length;
+  }
+
+  getTotalChestCount() {
+    return this.nodes.filter((n) => n.kind === 'chest').length;
+  }
+
+  getOpenedChestCount() {
+    return this.nodes.filter((n) => n.kind === 'chest' && this.clearedIds.has(n.id)).length;
+  }
+
+  getGameCompleted() {
+    return this.clearedIds.has('B3');
+  }
+
+  /**
+   * Returns true if any unopened chest exists somewhere deeper down a given branch root.
+   * Used by the 3D scene to spawn subtle golden firefly breadcrumb clues at junctions!
+   */
+  branchHasUnopenedChest(startNodeId) {
+    const seen = new Set();
+    const stack = [startNodeId];
+    while (stack.length > 0) {
+      const id = stack.pop();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      const n = this.nodeMap[id];
+      if (!n) continue;
+      if (n.kind === 'chest' && !this.clearedIds.has(n.id)) return true;
+      if (n.next) stack.push(n.next);
+      if (n.left) stack.push(n.left);
+      if (n.right) stack.push(n.right);
+    }
+    return false;
+  }
+
+  loadPuzzle(nodeId) {
+    const node = this.nodeMap[nodeId];
+    if (!node || !node.modules) return false;
+    this.activePuzzleNodeId = nodeId;
+    this.modules = node.modules.map((m, i) => instantiateModule(m, i));
     this.activeModuleIndex = 0;
     this.stageState = 'playing';
     this.transitionTimer = 0;
     this.stageElapsed = 0;
     this.pulseTimer = 0;
     this.pulseCooldown = 0;
+    this.lastAwardedItems = [];
+    return true;
   }
 
-  resetCurrentStage() {
-    this.loadStage(this.stageIndex);
-  }
-
-  nextStage() {
-    if (this.stageIndex + 1 < this.stages.length) {
-      this.loadStage(this.stageIndex + 1);
-      return true;
-    }
-    this.stageState = 'all-clear';
-    return false;
+  resetCurrentPuzzle() {
+    if (this.activePuzzleNodeId) this.loadPuzzle(this.activePuzzleNodeId);
   }
 
   triggerPulse() {
     if (this.pulseCooldown > 0 || this.stageState !== 'playing') return false;
-    this.pulseTimer = 2.6;
-    this.pulseCooldown = 5.5;
+    this.pulseTimer = 2.8;
+    // Upgraded Firefly Wick cuts cooldown in half!
+    this.pulseCooldown = this.hasItem('firefly-wick') ? 3.0 : 5.5;
     return true;
   }
 
   update(dt, hands) {
+    this.totalElapsed += dt;
     if (this.pulseTimer > 0) this.pulseTimer = Math.max(0, this.pulseTimer - dt);
     if (this.pulseCooldown > 0) this.pulseCooldown = Math.max(0, this.pulseCooldown - dt);
 
@@ -177,7 +256,7 @@ export class StageManager {
         tension: 1,
         resonance: 1,
         status: 'layer-clear',
-        hint: `第 ${this.activeModuleIndex} 層已破解！正在展開下一層鎖具機關…`,
+        hint: `第 ${this.activeModuleIndex} 層機關已解除！正在展開下一層…`,
         events: [],
       };
     }
@@ -188,9 +267,7 @@ export class StageManager {
         tension: 1,
         resonance: 1,
         status: this.stageState,
-        hint: this.stageState === 'all-clear'
-          ? '所有森林全息古鎖均已破解！可從上方自由重玩任意關卡。'
-          : `${this.currentStage.name} 破解完成！點擊「下一關」繼續深入。`,
+        hint: '解鎖完成！',
         events: [],
       };
     }
@@ -201,28 +278,39 @@ export class StageManager {
       return { progress: 1, tension: 0, resonance: 0.5, status: 'stage-clear', hint: '', events: [] };
     }
 
-    const telemetry = lock.update(dt, hands, { pulseActive: this.pulseActive });
+    const telemetry = lock.update(dt, hands, {
+      pulseActive: this.pulseActive,
+      tools: this.inventory,
+    });
 
     if (telemetry.status === 'unlocked') {
       if (this.activeModuleIndex + 1 < this.modules.length) {
         this.stageState = 'layer-clear';
-        this.transitionTimer = 1.05;
+        this.transitionTimer = 1.0;
       } else {
-        this.clearedIds.add(this.currentStage.id);
-        this.lastAwardedKey = null;
-        if (this.currentStage.rewardKey && !this.collectedKeys.has(this.currentStage.rewardKey)) {
-          this.collectedKeys.add(this.currentStage.rewardKey);
-          this.lastAwardedKey = KEYS[this.currentStage.rewardKey] ?? null;
+        const node = this.activePuzzleNode;
+        if (node) {
+          this.clearedIds.add(node.id);
+          this.visitedIds.add(node.id);
+          this.currentNodeId = node.id;
+          this.lastAwardedItems = [];
+          for (const itemId of node.rewardItems ?? []) {
+            if (!this.inventory.has(itemId)) {
+              this.inventory.add(itemId);
+              if (ITEMS[itemId]) this.lastAwardedItems.push(ITEMS[itemId]);
+            }
+          }
+          this._save();
+          this.stageState = node.isFinal ? 'all-clear' : 'stage-clear';
+        } else {
+          this.stageState = 'stage-clear';
         }
-        this._saveProgress();
-        this.stageState = this.stageIndex + 1 >= this.stages.length ? 'all-clear' : 'stage-clear';
       }
     }
 
-    const totalProgress = (this.activeModuleIndex + telemetry.progress) / this.modules.length;
     return {
       ...telemetry,
-      overallProgress: totalProgress,
+      overallProgress: (this.activeModuleIndex + telemetry.progress) / this.modules.length,
       layerIndex: this.activeModuleIndex + 1,
       layerCount: this.modules.length,
     };

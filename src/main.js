@@ -1,10 +1,12 @@
 import './style.css';
 import { HandTracker } from './vision/handTracker.js';
 import { GestureEngine } from './input/gestureEngine.js';
+import { MazeControlInterpreter } from './input/mazeControls.js';
 import { StageManager } from './game/stageManager.js';
-import { KEYS } from './game/stages.js';
+import { ITEMS } from './game/mazeGraph.js';
 import { AudioSynth } from './game/audioSynth.js';
 import { StageRenderer } from './ui/stageRenderer.js';
+import { MiniMapRenderer } from './ui/miniMap.js';
 import { ForestExpeditionScene } from './scene/forestExpedition.js';
 
 function makeFootprintSvg(label) {
@@ -25,23 +27,32 @@ app.innerHTML = `
   <canvas id="stageCanvas" class="hidden"></canvas>
   <div class="scanlines"></div>
 
-  <!-- 3D-Projected Expedition Markers (Compact L/R Alternating TAP Footprints + Gate Badges) -->
+  <!-- 3D-Projected Markers: Footprints + Junction Branch Signs + Node Badges -->
   <div class="expedition-overlay" id="expeditionOverlay">
-    <button class="footprint-btn left-foot active" id="btnFootLeft" title="左手食指對空氣輕點 / 滑鼠左鍵跨出左步">${makeFootprintSvg('L')}</button>
-    <button class="footprint-btn right-foot" id="btnFootRight" title="右手食指對空氣輕點 / 滑鼠右鍵跨出右步">${makeFootprintSvg('R')}</button>
-    <div id="gateBadgesLayer"></div>
+    <button class="footprint-btn left-foot active" id="btnFootLeft" title="左食指 / 滑鼠左鍵">${makeFootprintSvg('L')}</button>
+    <button class="footprint-btn right-foot" id="btnFootRight" title="右食指 / 滑鼠右鍵">${makeFootprintSvg('R')}</button>
+    <button class="branch-sign" id="btnBranchLeft" style="display:none">
+      <div class="dir-title" id="branchLeftTitle">👈 往左轉（左食指×2）</div>
+      <div class="dir-clue" id="branchLeftClue"></div>
+    </button>
+    <button class="branch-sign" id="btnBranchRight" style="display:none">
+      <div class="dir-title" id="branchRightTitle">往右轉（右食指×2）👉</div>
+      <div class="dir-clue" id="branchRightClue"></div>
+    </button>
+    <div id="nodeBadgesLayer"></div>
   </div>
 
-  <!-- Compact Floating Linear Stage Progression Dock + Air-Tap Walk Prompt -->
+  <!-- Compact Floating Expedition Guide & Controls -->
   <div class="expedition-dock" id="expeditionDock">
     <div class="walk-guide" id="walkGuide">
-      <span class="finger-ind lit" id="indLeft">👈 左食指 / 左鍵</span>
-      <span class="walk-guide-text" id="walkGuideText">左右手食指輪流對空氣輕點，或滑鼠左右鍵往前走</span>
-      <span class="finger-ind" id="indRight">右食指 / 右鍵 👉</span>
+      <span class="finger-ind lit" id="indLeft">👈 左食指/左鍵</span>
+      <span class="walk-guide-text" id="walkGuideText">左右手食指輪流對空氣輕點往前走</span>
+      <span class="finger-ind" id="indRight">右食指/右鍵 👉</span>
+      <button class="turn-back-pill" id="btnTurnBack" title="雙手食指同時敲兩下 / 按 S 鍵折返" hidden>↺ 折返(雙指×2)</button>
     </div>
     <div class="dock-bar">
       <div class="dock-top">
-        <span id="dockTitle">FOREST EXPEDITION // 沿著路線一關一關破解</span>
+        <span id="dockTitle">SYLVA // 翡翠齒輪迷宮</span>
         <div class="dock-controls">
           <button class="mini-pill active" id="dockBtnCam">📷 鏡頭</button>
           <button class="mini-pill" id="dockBtnMouse">🖱️ 滑鼠</button>
@@ -53,35 +64,46 @@ app.innerHTML = `
   </div>
 
   <div class="hud">
-    <!-- Top-Left Terminal -->
+    <!-- Top-Left Story & Mission Terminal -->
     <section class="terminal-box interactive">
       <div class="terminal-head">
-        <span><span class="dot"></span><span id="termSector">SYLVA-AI // BURIED FOREST RIDGE</span></span>
+        <span><span class="dot"></span><span id="termSector">SYLVA-AI // 序章 · 九試煉林道</span></span>
         <span id="termSig">SIG 42dB</span>
       </div>
       <div class="terminal-body">
         <div id="termBriefing"></div>
-        <div class="terminal-hint">&gt; <span id="termHint">提燈冒險家已就位，點擊發光足印（TAP）或前方閘門開始開鎖。</span><span class="cursor-block"></span></div>
+        <div class="terminal-hint">&gt; <span id="termHint">提燈冒險家已就位，準備出發…</span><span class="cursor-block"></span></div>
+      </div>
+    </section>
+
+    <!-- Top-Right Unlockable Fog-of-War Mini-Map (Unlocked via Apprentice Chest C0!) -->
+    <section class="minimap-widget interactive" id="miniMapWidget" hidden>
+      <div class="minimap-head">
+        <span>🗺️ 森之羅盤地圖</span>
+        <button class="mini-btn" id="btnToggleMap" title="收合/展開小地圖">−</button>
+      </div>
+      <div class="minimap-body">
+        <canvas id="miniMapCanvas"></canvas>
       </div>
     </section>
 
     <!-- Top-Right Compact Controls -->
     <div class="top-actions">
-      <button class="icon-btn" id="btnHub" title="回到 3D 森林探險主介面">探險</button>
+      <button class="icon-btn" id="btnHub" title="回到 3D 森林迷宮">探險</button>
       <button class="icon-btn" id="btnReset" title="重置本關">重置</button>
       <button class="icon-btn" id="btnInputMode" title="切換鏡頭 / 滑鼠模擬">鏡頭</button>
       <button class="icon-btn" id="btnMute" title="音效開關">音效</button>
     </div>
 
-    <!-- Bottom-Left FLARE / PULSE Button + Key Pouch -->
+    <!-- Bottom-Left FLARE / PULSE Button + Adventure Inventory Pouch -->
     <div class="bottom-left">
       <button class="pulse-btn" id="btnPulse" title="施放森林照明彈 / 脈衝掃描">✦</button>
       <span class="pulse-label" id="pulseLabel">FLARE</span>
       <div class="cleared-counter">
         <span class="diamond">◆</span>
-        <span id="clearedText">0 / 15</span>
+        <span id="clearedText">0 / 17</span>
       </div>
-      <div class="key-pouch" id="keyPouch"></div>
+      <div class="key-pouch" id="inventoryPouch"></div>
     </div>
 
     <!-- Bottom-Right Hand Cam PiP + Telemetry -->
@@ -93,34 +115,35 @@ app.innerHTML = `
       <div class="handcam-viewport">
         <video id="webcam" autoplay playsinline muted></video>
         <canvas id="camCanvas"></canvas>
-        <div class="cam-placeholder" id="camPlaceholder">進入開鎖時自動啟動 Webcam<br/>或點擊切換滑鼠模擬</div>
+        <div class="cam-placeholder" id="camPlaceholder">點此啟動 Webcam<br/>雙手食指對空氣輕點走路</div>
       </div>
       <div class="telemetry-row">
-        <span class="telemetry-label" id="tnsLabel">TNS</span>
+        <span class="telemetry-label">TNS</span>
         <div class="seg-bar" id="tensionBar">
           ${'<span></span>'.repeat(10)}
         </div>
       </div>
       <div class="telemetry-row">
-        <span class="telemetry-label" id="resLabel">RES</span>
+        <span class="telemetry-label">RES</span>
         <canvas id="waveCanvas"></canvas>
       </div>
     </section>
 
-    <!-- Bottom Telemetry Strip (matching screenshot!) -->
+    <!-- Bottom Status Strip -->
     <footer class="status-strip">
-      <span id="stripStage">SYLVA RIDGE <strong>T1</strong></span>
+      <span id="stripStage">SYLVA <strong>START</strong></span>
       <span id="stripMode">STEPS <strong>0</strong></span>
-      <span id="stripHands">DEPTH <strong>10m</strong></span>
-      <span id="stripTime">CLEARED <strong>0 / 15</strong></span>
+      <span id="stripHands">DEPTH <strong>0m</strong></span>
+      <span id="stripTime">CHESTS <strong>0 / 7</strong></span>
     </footer>
   </div>
 
-  <!-- Stage Clear Modal -->
+  <!-- Stage Clear / Reward / Epilogue Modal -->
   <div class="modal-backdrop" id="modalBackdrop" hidden>
     <div class="modal-card">
       <p class="modal-eyebrow" id="modalEyebrow">UNLOCKED</p>
       <h1 id="modalTitle">解鎖成功</h1>
+      <div id="modalRewards"></div>
       <p id="modalDesc"></p>
       <div class="modal-actions" id="modalActions"></div>
     </div>
@@ -131,6 +154,9 @@ const expeditionCanvas = document.querySelector('#expeditionCanvas');
 const stageCanvas = document.querySelector('#stageCanvas');
 const camCanvas = document.querySelector('#camCanvas');
 const waveCanvas = document.querySelector('#waveCanvas');
+const miniMapCanvas = document.querySelector('#miniMapCanvas');
+const miniMapWidget = document.querySelector('#miniMapWidget');
+const btnToggleMap = document.querySelector('#btnToggleMap');
 const videoEl = document.querySelector('#webcam');
 const camPlaceholder = document.querySelector('#camPlaceholder');
 const camModeLabel = document.querySelector('#camModeLabel');
@@ -144,7 +170,7 @@ const stripMode = document.querySelector('#stripMode');
 const stripHands = document.querySelector('#stripHands');
 const stripTime = document.querySelector('#stripTime');
 const clearedText = document.querySelector('#clearedText');
-const keyPouch = document.querySelector('#keyPouch');
+const inventoryPouch = document.querySelector('#inventoryPouch');
 const btnPulse = document.querySelector('#btnPulse');
 const pulseLabel = document.querySelector('#pulseLabel');
 const btnHub = document.querySelector('#btnHub');
@@ -156,10 +182,17 @@ const expeditionOverlay = document.querySelector('#expeditionOverlay');
 const expeditionDock = document.querySelector('#expeditionDock');
 const btnFootLeft = document.querySelector('#btnFootLeft');
 const btnFootRight = document.querySelector('#btnFootRight');
+const btnBranchLeft = document.querySelector('#btnBranchLeft');
+const btnBranchRight = document.querySelector('#btnBranchRight');
+const branchLeftTitle = document.querySelector('#branchLeftTitle');
+const branchLeftClue = document.querySelector('#branchLeftClue');
+const branchRightTitle = document.querySelector('#branchRightTitle');
+const branchRightClue = document.querySelector('#branchRightClue');
+const btnTurnBack = document.querySelector('#btnTurnBack');
 const walkGuideText = document.querySelector('#walkGuideText');
 const indLeft = document.querySelector('#indLeft');
 const indRight = document.querySelector('#indRight');
-const gateBadgesLayer = document.querySelector('#gateBadgesLayer');
+const nodeBadgesLayer = document.querySelector('#nodeBadgesLayer');
 const dockLine = document.querySelector('#dockLine');
 const dockTitle = document.querySelector('#dockTitle');
 const dockBtnCam = document.querySelector('#dockBtnCam');
@@ -168,15 +201,18 @@ const dockBtnReset = document.querySelector('#dockBtnReset');
 const modalBackdrop = document.querySelector('#modalBackdrop');
 const modalEyebrow = document.querySelector('#modalEyebrow');
 const modalTitle = document.querySelector('#modalTitle');
+const modalRewards = document.querySelector('#modalRewards');
 const modalDesc = document.querySelector('#modalDesc');
 const modalActions = document.querySelector('#modalActions');
 
 const tracker = new HandTracker();
 const gestureEngine = new GestureEngine();
+const mazeControls = new MazeControlInterpreter();
 const stageManager = new StageManager();
 const audio = new AudioSynth();
 const renderer = new StageRenderer(stageCanvas, camCanvas, waveCanvas);
-const expedition = new ForestExpeditionScene(expeditionCanvas, stageManager.stages);
+const miniMap = new MiniMapRenderer(miniMapCanvas);
+const expedition = new ForestExpeditionScene(expeditionCanvas);
 
 let preferredMode = 'camera'; // 'camera' | 'mouse'
 let inputMode = 'idle'; // 'idle' | 'camera' | 'mouse'
@@ -184,24 +220,28 @@ let inHub = true;
 let lastFrameTime = performance.now();
 let lastStageState = 'playing';
 let flareCooldown = 0;
-let nextFoot = 'left'; // 'left' | 'right' alternating desk-tap walking!
-let pendingAutoEnterIdx = null;
+let nextFoot = 'left';
 let autoEnterTimer = null;
 
-// Create floating 3D-tracked badge button for each gate
-const gateBadgeButtons = stageManager.stages.map((st, idx) => {
+// Floating 3D badges for nearby nodes
+const nodeBadgeMap = new Map();
+for (const node of stageManager.nodes) {
+  if (node.kind === 'start') continue;
   const btn = document.createElement('button');
   btn.className = 'gate-badge';
-  btn.dataset.index = String(idx);
-  btn.addEventListener('click', () => {
-    if (!stageManager.isStageUnlocked(idx)) return;
-    walkAndOpenStage(idx);
+  btn.style.display = 'none';
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!inHub) return;
+    if (expedition.atNodeId === node.id && stageManager.isPlayablePuzzleNode(node.id)) {
+      attemptEnterPuzzle(node.id);
+    }
   });
-  gateBadgesLayer.appendChild(btn);
-  return btn;
-});
+  nodeBadgesLayer.appendChild(btn);
+  nodeBadgeMap.set(node.id, btn);
+}
 
-// Mouse fallback state (Right hand = mouse; hold Space = Left hand fist; hold Shift = Left hand mirror pinch)
+// Mouse fallback state for lock puzzles
 const mouseState = {
   x: 0.5,
   y: 0.5,
@@ -221,184 +261,308 @@ function formatTime(sec) {
   return `${mm}:${ss}`;
 }
 
-function renderKeyPouch() {
-  const allKeys = Object.values(KEYS);
-  keyPouch.innerHTML = allKeys
-    .map((k) => {
-      const owned = stageManager.collectedKeys.has(k.id);
-      return `<span class="key-chip ${owned ? 'owned' : ''}" title="${k.desc}">🗝️ ${owned ? k.name : '未取得'}</span>`;
-    })
-    .join('');
+function renderInventoryPouch() {
+  const displayOrder = [
+    'forest-compass',
+    'firefly-wick',
+    'mithril-pick',
+    'brass-gear',
+    'emerald-crystal',
+    'emerald-key',
+    'gear-key',
+    'sanctum-key',
+  ];
+  const ownedList = displayOrder.filter((id) => stageManager.hasItem(id)).map((id) => ITEMS[id]);
+
+  if (ownedList.length === 0) {
+    inventoryPouch.innerHTML = `<span class="key-chip">行囊：尚無道具</span>`;
+  } else {
+    inventoryPouch.innerHTML = ownedList
+      .map((item) => `<span class="key-chip owned" title="${item.desc}">${item.icon} ${item.name}</span>`)
+      .join('');
+  }
+
+  // Unlock Fog-of-War Mini-Map as soon as Forest Compass is obtained!
+  const hasCompass = stageManager.hasItem('forest-compass');
+  miniMapWidget.hidden = !hasCompass || !inHub;
+  if (hasCompass && inHub) miniMap.resize();
 }
 
-function renderExpeditionDock() {
+function renderDockAndBadges() {
+  const curNode = stageManager.nodeMap[expedition.atNodeId] ?? stageManager.currentNode;
   const clearedCount = stageManager.clearedIds.size;
-  const total = stageManager.stages.length;
-  const nextIdx = stageManager.getNextPlayableIndex();
-  const nextSt = stageManager.stages[nextIdx];
-  const allCleared = clearedCount >= total;
+  const totalPuzzles = stageManager.getTotalPuzzleCount();
 
-  dockTitle.textContent = allCleared
-    ? `LABYRINTH CLEARED // 翡翠齒輪迷宮全數征服（${total} / ${total}）`
-    : `${nextSt.act} // 進度 ${clearedCount} / ${total} · 鑰匙 ${stageManager.collectedKeys.size} / 3`;
+  dockTitle.textContent = stageManager.getGameCompleted()
+    ? `EPILOGUE // 翡翠齒輪心臟已甦醒！已破 ${clearedCount}/${totalPuzzles}`
+    : `${curNode.act} // 已破解 ${clearedCount}/${totalPuzzles} · 寶箱 ${stageManager.getOpenedChestCount()}/${stageManager.getTotalChestCount()}`;
 
   dockBtnCam.classList.toggle('active', preferredMode === 'camera');
   dockBtnMouse.classList.toggle('active', preferredMode === 'mouse');
 
-  dockLine.innerHTML = stageManager.stages
-    .map((st, idx) => {
-      const cleared = stageManager.clearedIds.has(st.id);
-      const unlocked = stageManager.isStageUnlocked(idx);
-      const isNext = !allCleared && idx === nextIdx;
-      const kindCls = st.kind === 'chest' ? 'chest' : st.kind === 'boss' ? 'boss' : '';
-      const cls = cleared ? 'cleared' : isNext ? 'current' : unlocked ? '' : 'locked';
+  // Show major progression nodes cleanly along the compact dock bar
+  const dockNodes = stageManager.nodes.filter((n) => n.kind !== 'start' && n.kind !== 'junction');
+  dockLine.innerHTML = dockNodes
+    .map((n) => {
+      const cleared = stageManager.clearedIds.has(n.id);
+      const visited = stageManager.visitedIds.has(n.id);
+      const isHere = expedition.atNodeId === n.id || expedition.toNodeId === n.id;
+      const kindCls = n.kind === 'chest' ? 'chest' : n.kind === 'boss' ? 'boss' : n.kind === 'repair' ? 'repair' : '';
+      const stateCls = cleared ? 'cleared' : isHere ? 'current' : visited ? '' : 'locked';
       const icon = cleared
         ? '✓'
-        : !unlocked
-          ? (st.kind === 'chest' ? '🎁' : st.kind === 'boss' ? '🏛️' : '🔒')
-          : st.kind === 'chest'
-            ? '🎁'
-            : st.kind === 'boss'
-              ? '🗝️'
-              : st.id;
+        : n.kind === 'chest'
+          ? '🎁'
+          : n.kind === 'repair'
+            ? '🔧'
+            : n.kind === 'boss'
+              ? '🏛️'
+              : n.id;
       return `
-        <div class="dock-node-wrap ${cls}">
+        <div class="dock-node-wrap ${stateCls}">
           <button
-            class="dock-node ${kindCls} ${cls}"
-            data-index="${idx}"
-            ${unlocked ? '' : 'disabled'}
-            title="${st.act}｜${st.name}"
-          >
-            ${icon}
-          </button>
-          <span class="dock-node-label">${st.id}</span>
+            class="dock-node ${kindCls} ${stateCls}"
+            data-id="${n.id}"
+            ${visited || cleared ? '' : 'disabled'}
+            title="${n.act}｜${n.name}"
+          >${icon}</button>
+          <span class="dock-node-label">${n.id}</span>
         </div>
       `;
     })
     .join('');
 
+  // Clicking a previously visited node teleports adventurer there for convenient replay/navigation!
   dockLine.querySelectorAll('.dock-node:not(:disabled)').forEach((btn) => {
     btn.addEventListener('click', () => {
-      walkAndOpenStage(Number(btn.dataset.index));
+      const id = btn.dataset.id;
+      expedition.placeAtNode(id);
+      stageManager.markVisited(id);
+      mazeControls.reset();
+      updateHubUI();
+      if (stageManager.isPlayablePuzzleNode(id)) {
+        attemptEnterPuzzle(id);
+      }
     });
   });
 
-  // Update floating 3D gate/chest badge labels
-  gateBadgeButtons.forEach((btn, idx) => {
-    const st = stageManager.stages[idx];
-    const cleared = stageManager.clearedIds.has(st.id);
-    const unlocked = stageManager.isStageUnlocked(idx);
-    const isNext = !allCleared && idx === nextIdx;
-    btn.disabled = !unlocked;
-    btn.className = `gate-badge ${cleared ? 'cleared' : isNext ? 'current' : unlocked ? '' : 'locked'}`;
-    const shortName = st.name.replace(/^[^：]+：/, '');
-    const prefix = st.kind === 'chest' ? '🎁' : st.kind === 'boss' ? '🏛️' : '◈';
+  // Update floating 3D badges
+  for (const [id, btn] of nodeBadgeMap.entries()) {
+    const n = stageManager.nodeMap[id];
+    const cleared = stageManager.clearedIds.has(id);
+    const missing = stageManager.getMissingItems(id);
+    const shortName = n.name.replace(/^[^：]+：/, '');
+    const prefix = n.kind === 'chest' ? '🎁' : n.kind === 'repair' ? '🔧' : n.kind === 'boss' ? '🏛️' : n.kind === 'junction' ? '⑂' : '◈';
+    btn.className = `gate-badge ${cleared ? 'cleared' : missing.length > 0 ? 'locked' : 'current'}`;
     btn.textContent = cleared
-      ? `✓ ${st.id} ${shortName}`
-      : isNext
-        ? `${prefix} ${st.id} ${shortName}`
-        : `🔒 ${st.id}`;
-  });
-
-  renderKeyPouch();
-}
-
-function updateWalkGuideUI() {
-  const nextIdx = stageManager.getNextPlayableIndex();
-  const nextStage = stageManager.stages[nextIdx];
-  const allCleared = stageManager.clearedIds.size >= stageManager.stages.length;
-  const remaining = expedition.getRemainingStepsToGate(nextIdx);
-  const atGate = remaining === 0;
-
-  btnFootLeft.classList.toggle('active', !atGate && nextFoot === 'left');
-  btnFootRight.classList.toggle('active', !atGate && nextFoot === 'right');
-  indLeft.classList.toggle('lit', !atGate && nextFoot === 'left');
-  indRight.classList.toggle('lit', !atGate && nextFoot === 'right');
-
-  if (allCleared) {
-    walkGuideText.innerHTML = '全部古林閘門已開啟！點擊任一節點重玩';
-    indLeft.classList.remove('lit');
-    indRight.classList.remove('lit');
-    return;
+      ? `✓ ${id} ${shortName}`
+      : missing.length > 0
+        ? `🔒 ${id} 缺${missing[0].name}`
+        : `${prefix} ${id} ${shortName}`;
   }
 
-  if (atGate) {
-    btnFootLeft.classList.add('active');
-    btnFootRight.classList.add('active');
+  clearedText.textContent = `${clearedCount} / ${totalPuzzles}`;
+  renderInventoryPouch();
+}
+
+function updateHubUI() {
+  const atId = expedition.atNodeId;
+  const curNode = stageManager.nodeMap[atId];
+  const isWalkingEdge = expedition.fromNodeId !== expedition.toNodeId;
+  const atJunction = expedition.isAtJunction();
+  const pending = mazeControls.getPendingStatus(performance.now());
+  const canTurnBack = isWalkingEdge || Boolean(curNode?.back);
+  const missing = curNode ? stageManager.getMissingItems(curNode.id) : [];
+
+  btnTurnBack.hidden = !canTurnBack;
+  btnTurnBack.classList.toggle('pending', pending?.type === 'back');
+  btnTurnBack.textContent = pending?.type === 'back' ? '↺ 再齊敲一次折返 (1/2)' : '↺ 折返(雙指×2)';
+
+  termSector.textContent = `SYLVA-AI // ${curNode?.act ?? '翡翠齒輪迷宮'}`;
+
+  if (isWalkingEdge) {
+    const dest = stageManager.nodeMap[expedition.toNodeId];
+    const rem = expedition.getRemainingSteps();
+    termBriefing.textContent = dest?.storyEnter ?? `正沿著迷宮通道前往 ${dest?.name ?? ''}…`;
+    termHint.textContent = `距離【${dest?.id}】剩 ${rem} 步 — 交替點左／右食指（或滑鼠左／右鍵）繼續前進！（雙指齊敲×2 可折返）`;
+    const who = nextFoot === 'left' ? '<strong>左食指 / 左鍵</strong>' : '<strong>右食指 / 右鍵</strong>';
+    walkGuideText.innerHTML = `按 ${who} 往前一步（往 ${dest?.id} 剩 ${rem} 步）`;
+    indLeft.classList.toggle('lit', nextFoot === 'left');
+    indRight.classList.toggle('lit', nextFoot === 'right');
+    btnFootLeft.classList.toggle('active', nextFoot === 'left');
+    btnFootRight.classList.toggle('active', nextFoot === 'right');
+  } else if (atJunction) {
+    termBriefing.textContent = curNode.storyEnter;
+    if (pending?.type === 'left') {
+      termHint.textContent = `已偵測左轉（1/2）！請再敲一次【左手食指 / 滑鼠左鍵】確認往左走！`;
+      walkGuideText.innerHTML = `<strong>👈 再敲一下左食指/左鍵 → 往左轉！</strong>`;
+    } else if (pending?.type === 'right') {
+      termHint.textContent = `已偵測右轉（1/2）！請再敲一次【右手食指 / 滑鼠右鍵】確認往右走！`;
+      walkGuideText.innerHTML = `<strong>👉 再敲一下右食指/右鍵 → 往右轉！</strong>`;
+    } else {
+      termHint.textContent = `遇到分岔路口！左手食指連敲 2 下往左轉、右手食指連敲 2 下往右轉、雙指齊敲 2 下折返！`;
+      walkGuideText.innerHTML = `分岔路：<strong>左敲×2 往左</strong> ｜ <strong>右敲×2 往右</strong>`;
+    }
+    indLeft.classList.toggle('lit', pending?.type === 'left' || !pending);
+    indRight.classList.toggle('lit', pending?.type === 'right' || !pending);
+    branchLeftTitle.textContent = pending?.type === 'left' ? '👈 確認左轉 (1/2 再敲一次!)' : '👈 往左走（左食指×2）';
+    branchRightTitle.textContent = pending?.type === 'right' ? '👉 確認右轉 (1/2 再敲一次!)' : '往右走（右食指×2）👉';
+    branchLeftClue.textContent = curNode.leftClue ?? '';
+    branchRightClue.textContent = curNode.rightClue ?? '';
+    btnBranchLeft.classList.toggle('pending', pending?.type === 'left');
+    btnBranchRight.classList.toggle('pending', pending?.type === 'right');
+  } else if (missing.length > 0 && !stageManager.clearedIds.has(curNode.id)) {
+    termBriefing.textContent = curNode.missingHint ?? `缺少關鍵道具：${missing.map((m) => m.name).join('、')}`;
+    termHint.textContent = `請「雙手食指同時敲兩下」（或點下方 ↺ 折返鈕 / 按 S 鍵）回到岔路口探索另一條路！`;
+    walkGuideText.innerHTML = `🔒 缺少 <strong>${missing.map((m) => `${m.icon}${m.name}`).join('、')}</strong> — 請<strong>雙指齊敲×2 折返</strong>`;
     indLeft.classList.add('lit');
     indRight.classList.add('lit');
-    walkGuideText.innerHTML = `已抵達 <strong>${nextStage.id}</strong>！食指對空氣輕點或點滑鼠 <strong>進入開鎖</strong>`;
-    return;
+  } else if (!curNode.next && stageManager.clearedIds.has(curNode.id)) {
+    // Opened dead-end treasure chest or finished final sanctum!
+    if (curNode.isFinal) {
+      termBriefing.textContent = curNode.storyClear;
+      termHint.textContent = `冒險圓滿通關！你可以四處折返重溫整座甦醒的翡翠森林迷宮。`;
+      walkGuideText.innerHTML = `✨ 翡翠齒輪心臟已甦醒！`;
+    } else {
+      termBriefing.textContent = `寶箱已經搜刮完畢，前方是死路石壁。`;
+      termHint.textContent = `「雙手食指同時敲兩下」（或點 ↺ 折返鈕 / 按 S 鍵）原路退回上一個岔路口！`;
+      walkGuideText.innerHTML = `寶箱已開啟！請<strong>雙手食指齊敲×2</strong> 原路折返岔路口`;
+    }
+    indLeft.classList.add('lit');
+    indRight.classList.add('lit');
+  } else {
+    termBriefing.textContent = curNode.storyEnter;
+    const who = nextFoot === 'left' ? '<strong>左食指 / 左鍵</strong>' : '<strong>右食指 / 右鍵</strong>';
+    termHint.textContent = `左右手食指輪流對空氣輕點（或滑鼠左→右鍵）往前走！（輪到：${nextFoot === 'left' ? '左食指/左鍵' : '右食指/右鍵'}）`;
+    walkGuideText.innerHTML = `輪流按 ${who} 往前踏步探索`;
+    indLeft.classList.toggle('lit', nextFoot === 'left');
+    indRight.classList.toggle('lit', nextFoot === 'right');
+    btnFootLeft.classList.toggle('active', nextFoot === 'left');
+    btnFootRight.classList.toggle('active', nextFoot === 'right');
   }
 
-  const fingerPrompt = nextFoot === 'left'
-    ? '<strong>左食指 / 滑鼠左鍵</strong>'
-    : '<strong>右食指 / 滑鼠右鍵</strong>';
-  walkGuideText.innerHTML = `輪流按 ${fingerPrompt} 往前跨出一步（距離 ${nextStage.id} 剩 ${remaining} 步）`;
+  renderDockAndBadges();
 }
 
-function triggerFootStep(side) {
-  if (!inHub) return;
-  const nextIdx = stageManager.getNextPlayableIndex();
-  const allCleared = stageManager.clearedIds.size >= stageManager.stages.length;
+function attemptEnterPuzzle(nodeId) {
+  const node = stageManager.nodeMap[nodeId];
+  if (!node || !stageManager.isPlayablePuzzleNode(nodeId)) return;
 
-  // If already right in front of the locked gate, tapping enters the mechanical lock!
-  if (!allCleared && expedition.getRemainingStepsToGate(nextIdx) === 0) {
+  const missing = stageManager.getMissingItems(nodeId);
+  if (missing.length > 0 && !stageManager.clearedIds.has(nodeId)) {
+    audio.play('warn');
+    updateHubUI();
+    return;
+  }
+
+  enterStage(nodeId);
+}
+
+// Auto-trigger when adventurer finishes walking onto any node!
+expedition.onArriveNode = (nodeId) => {
+  stageManager.markVisited(nodeId);
+  mazeControls.reset();
+  expedition.syncWorldState(stageManager);
+  updateHubUI();
+
+  const node = stageManager.nodeMap[nodeId];
+  if (!node) return;
+
+  // Automatically enter uncleared trials, chests, repairs, and unlocked boss gates!
+  if (stageManager.isPlayablePuzzleNode(nodeId) && !stageManager.clearedIds.has(nodeId)) {
+    const missing = stageManager.getMissingItems(nodeId);
+    if (missing.length > 0) {
+      audio.play('warn');
+      updateHubUI();
+      return;
+    }
     audio.play('snap');
-    enterStage(nextIdx);
+    autoEnterTimer = setTimeout(() => {
+      autoEnterTimer = null;
+      if (inHub && expedition.atNodeId === nodeId) {
+        enterStage(nodeId);
+      }
+    }, 280);
+  }
+};
+
+function handleMazeTap(side) {
+  if (!inHub) return;
+  const now = performance.now();
+  const atJunction = expedition.isAtJunction();
+  const curNode = stageManager.nodeMap[expedition.atNodeId];
+  const isDeadEnd = !curNode?.next && !atJunction;
+
+  const { cmd } = mazeControls.registerTap(side, now, { atJunction, isDeadEnd });
+
+  if (cmd === 'turn-left') {
+    const target = expedition.chooseBranch('left', stageManager);
+    if (target) {
+      audio.play('snap');
+      audio.play('step');
+      nextFoot = 'right';
+    }
+    updateHubUI();
     return;
   }
 
-  if (side !== nextFoot) {
-    // Gentle reminder if player pressed the same side twice in a row (never walks backward!)
-    termHint.textContent = `輪到【${nextFoot === 'left' ? '左手食指 / 滑鼠左鍵' : '右手食指 / 滑鼠右鍵'}】喔！（左右輪流往前走）`;
+  if (cmd === 'turn-right') {
+    const target = expedition.chooseBranch('right', stageManager);
+    if (target) {
+      audio.play('snap');
+      audio.play('step');
+      nextFoot = 'left';
+    }
+    updateHubUI();
     return;
   }
 
-  const moved = expedition.advanceOneStep(side, nextIdx);
-  if (moved) {
-    audio.play('step');
-    nextFoot = side === 'left' ? 'right' : 'left';
-    const footBtn = side === 'left' ? btnFootLeft : btnFootRight;
-    footBtn.classList.add('stepped');
-    setTimeout(() => footBtn.classList.remove('stepped'), 130);
+  if (cmd === 'turn-back') {
+    const backTarget = expedition.turnBack();
+    if (backTarget) {
+      audio.play('snap');
+      audio.play('step');
+      nextFoot = 'right';
+      termHint.textContent = `已轉身折返，正朝【${backTarget}】前進！`;
+    } else {
+      audio.play('warn');
+      termHint.textContent = `已經在起點了，無法再往回退！`;
+    }
+    updateHubUI();
+    return;
+  }
 
-    // If this step brings the adventurer right up to the gate/chest, auto-enter on arrival!
-    if (!allCleared && expedition.targetT >= expedition.getStandT(nextIdx) - 0.004) {
-      pendingAutoEnterIdx = nextIdx;
+  if (cmd === 'pending-left' || cmd === 'pending-right' || cmd === 'pending-back') {
+    audio.play('tick');
+    updateHubUI();
+    return;
+  }
+
+  if (cmd === 'step-left' || cmd === 'step-right') {
+    const stepSide = cmd === 'step-left' ? 'left' : 'right';
+    if (stepSide !== nextFoot) {
+      termHint.textContent = `輪到【${nextFoot === 'left' ? '左食指 / 滑鼠左鍵' : '右食指 / 滑鼠右鍵'}】往前跨步喔！（若要折返請雙指齊敲兩下）`;
+      return;
     }
 
-    updateWalkGuideUI();
-    updateExpeditionTerminal();
+    const res = expedition.stepForward(stepSide, stageManager);
+    if (res.status === 'stepped') {
+      audio.play('step');
+      nextFoot = stepSide === 'left' ? 'right' : 'left';
+      const footBtn = stepSide === 'left' ? btnFootLeft : btnFootRight;
+      footBtn.classList.add('stepped');
+      setTimeout(() => footBtn.classList.remove('stepped'), 130);
+    } else if (res.status === 'interact' && res.node) {
+      attemptEnterPuzzle(res.node.id);
+    } else if (res.status === 'dead-end') {
+      audio.play('tick');
+    }
+    updateHubUI();
   }
 }
 
-function updateExpeditionTerminal() {
-  const nextIdx = stageManager.getNextPlayableIndex();
-  const nextStage = stageManager.stages[nextIdx];
-  const allCleared = stageManager.clearedIds.size >= stageManager.stages.length;
-  const remaining = expedition.getRemainingStepsToGate(nextIdx);
-
-  termSector.textContent = `SYLVA-AI // ${nextStage.act}`;
-  if (allCleared) {
-    termBriefing.textContent = `【翡翠齒輪迷宮】全部考驗、寶箱與三座大關皆已解開！你可以點擊任一節點重溫。`;
-    termHint.textContent = `點擊下方路線節點或 3D 閘門即可重玩任意關卡。`;
-  } else if (remaining > 0) {
-    termBriefing.textContent = nextStage.storyEnter;
-    termHint.textContent = `距離【${nextStage.id}】剩 ${remaining} 步 — 左右手食指對空氣輕點（或滑鼠左→右鍵）往前走！（輪到：${nextFoot === 'left' ? '左食指/左鍵' : '右食指/右鍵'}）`;
-  } else {
-    termBriefing.textContent = nextStage.storyEnter;
-    const actionWord = nextStage.kind === 'chest' ? '打開藤蔓寶箱' : nextStage.kind === 'boss' ? '插入鑰匙挑戰大關' : '開始開鎖考驗';
-    termHint.textContent = `已抵達【${nextStage.name}】！食指輕點、點滑鼠左右鍵或點擊目標即可${actionWord}！`;
-  }
-  clearedText.textContent = `${stageManager.clearedIds.size} / ${stageManager.stages.length}`;
-  renderKeyPouch();
-  updateWalkGuideUI();
-}
-
-function openHub({ startFromClearedIndex = null } = {}) {
+function openHub() {
   inHub = true;
-  pendingAutoEnterIdx = null;
   if (autoEnterTimer) {
     clearTimeout(autoEnterTimer);
     autoEnterTimer = null;
@@ -409,33 +573,23 @@ function openHub({ startFromClearedIndex = null } = {}) {
   expeditionOverlay.hidden = false;
   expeditionDock.hidden = false;
   btnHub.classList.add('active');
+  mazeControls.reset();
 
-  const nextIdx = stageManager.getNextPlayableIndex();
-  expedition.syncProgress(stageManager.clearedIds, nextIdx, { startFromClearedIndex });
-  renderExpeditionDock();
-  updateExpeditionTerminal();
+  expedition.syncWorldState(stageManager);
+  updateHubUI();
 }
 
-function walkAndOpenStage(index) {
-  if (!stageManager.isStageUnlocked(index)) return;
-  audio.play('tick');
-  expedition.walkToStage(index, () => {
-    enterStage(index);
-  });
-  if (inHub) updateExpeditionTerminal();
-}
-
-async function enterStage(index) {
-  stageManager.loadStage(index);
+async function enterStage(nodeId) {
+  if (!stageManager.loadPuzzle(nodeId)) return;
   lastStageState = 'playing';
-  syncStageUI();
+  syncPuzzleUI();
   modalBackdrop.hidden = true;
 
   if (preferredMode === 'camera' && inputMode !== 'camera') {
     termHint.textContent = '正在啟動 Webcam 與 MediaPipe 手部模型…';
     const ok = await startCameraMode();
     if (!ok) {
-      updateExpeditionTerminal();
+      updateHubUI();
       return;
     }
   } else if (preferredMode === 'mouse' && inputMode !== 'mouse') {
@@ -443,49 +597,67 @@ async function enterStage(index) {
   }
 
   inHub = false;
-  // Pause 3D render loop while actively hand-tracking so MediaPipe GPU runs at maximum FPS
   expedition.active = false;
   stageCanvas.classList.remove('hidden');
   expeditionOverlay.hidden = true;
   expeditionDock.hidden = true;
+  miniMapWidget.hidden = true;
   btnHub.classList.remove('active');
   renderer.resize();
 }
 
-function syncStageUI() {
-  const st = stageManager.currentStage;
-  termSector.textContent = `SYLVA-AI // ${st.sector}`;
-  termBriefing.textContent = st.briefing;
-  stripStage.innerHTML = `STAGE <strong>${st.id} · ${st.name}</strong>`;
-  stripMode.innerHTML = `MODE <strong>${st.requiredHands === 1 ? '1-HAND' : '2-HANDS'}</strong>`;
-  clearedText.textContent = `${stageManager.clearedIds.size} / ${stageManager.stages.length}`;
-  renderKeyPouch();
+function syncPuzzleUI() {
+  const node = stageManager.activePuzzleNode;
+  if (!node) return;
+  termSector.textContent = `SYLVA-AI // ${node.sector}`;
+  termBriefing.textContent = node.briefing;
+  stripStage.innerHTML = `LOCK <strong>${node.id} · ${node.name}</strong>`;
+  stripMode.innerHTML = `MODE <strong>${node.requiredHands === 1 ? '1-HAND' : '2-HANDS'}</strong>`;
+  renderInventoryPouch();
 }
 
 function showStageClearModal(allClear) {
-  const clearedIdx = stageManager.stageIndex;
-  const st = stageManager.currentStage;
-  const awardedKey = stageManager.lastAwardedKey;
+  const node = stageManager.activePuzzleNode;
+  if (!node) return;
+  const awarded = stageManager.lastAwardedItems;
 
   if (allClear) {
-    modalEyebrow.textContent = 'EPILOGUE // SYLVA LABYRINTH CONQUERED';
-    modalTitle.textContent = '聖樹核心甦醒・迷宮全破！';
-  } else if (st.kind === 'chest') {
-    modalEyebrow.textContent = `TREASURE OPENED // ${st.sector}`;
-    modalTitle.textContent = `🎁 寶箱開啟！獲得秘鑰`;
-  } else if (st.kind === 'boss') {
-    modalEyebrow.textContent = `BOSS GATE BREACHED // ${st.sector}`;
-    modalTitle.textContent = `🏛️ ${st.name} 突破成功！`;
+    modalEyebrow.textContent = 'EPILOGUE // EMERALD CLOCKWORK RESTORED';
+    modalTitle.textContent = '✨ 翡翠齒輪心臟甦醒・全劇終！';
+  } else if (node.kind === 'chest') {
+    modalEyebrow.textContent = `TREASURE OPENED // ${node.sector}`;
+    modalTitle.textContent = `🎁 ${node.name} 開啟！`;
+  } else if (node.kind === 'repair') {
+    modalEyebrow.textContent = `MECHANISM RESTORED // ${node.sector}`;
+    modalTitle.textContent = `🔧 ${node.name} 修復完成！`;
+  } else if (node.kind === 'boss') {
+    modalEyebrow.textContent = `BOSS GATE BREACHED // ${node.sector}`;
+    modalTitle.textContent = `🏛️ ${node.name} 突破成功！`;
   } else {
-    modalEyebrow.textContent = `TRIAL PASSED // ${st.sector}`;
-    modalTitle.textContent = `${st.name} 通過！`;
+    modalEyebrow.textContent = `TRIAL PASSED // ${node.sector}`;
+    modalTitle.textContent = `${node.name} 通過！`;
   }
 
-  const keyBanner = awardedKey
-    ? `<div class="reward-key-banner">🗝️ 獲得關鍵道具：【${awardedKey.name}】</div><br/>`
-    : '';
+  if (awarded.length > 0) {
+    modalRewards.innerHTML = `<div class="reward-list">${awarded
+      .map(
+        (item) => `
+          <div class="reward-item-card">
+            <div class="r-head">${item.icon} 獲得【${item.name}】</div>
+            <div class="r-desc">${item.desc}</div>
+          </div>
+        `,
+      )
+      .join('')}</div>`;
+  } else {
+    modalRewards.innerHTML = '';
+  }
 
-  modalDesc.innerHTML = `${keyBanner}${st.storyClear}<br/><br/>通關時間：<strong>${formatTime(stageManager.stageElapsed)}</strong>`;
+  const epilogueStats = allClear
+    ? `<br/><br/>冒險統計：總耗時 <strong>${formatTime(stageManager.totalElapsed)}</strong> ｜ 總步數 <strong>${expedition.stepsCount}</strong> ｜ 開啟寶箱 <strong>${stageManager.getOpenedChestCount()} / ${stageManager.getTotalChestCount()}</strong>${stageManager.hasItem('old-watch') ? ' ｜ 🕰️ 尋獲師父隱藏懷錶！' : ''}`
+    : `<br/><br/>本關耗時：<strong>${formatTime(stageManager.stageElapsed)}</strong>`;
+
+  modalDesc.innerHTML = `${node.storyClear}${epilogueStats}`;
 
   modalActions.innerHTML = allClear
     ? `<button class="btn-primary" id="btnBackToHub">回到主介面</button><button class="btn-secondary" id="btnReplayAll">從頭再玩一次</button>`
@@ -494,20 +666,18 @@ function showStageClearModal(allClear) {
   modalBackdrop.hidden = false;
 
   document.querySelector('#btnBackToHub')?.addEventListener('click', () => {
-    openHub({ startFromClearedIndex: clearedIdx });
+    openHub();
   });
   document.querySelector('#btnReplayStage')?.addEventListener('click', () => {
-    stageManager.resetCurrentStage();
+    stageManager.resetCurrentPuzzle();
     lastStageState = 'playing';
-    syncStageUI();
+    syncPuzzleUI();
     modalBackdrop.hidden = true;
   });
   document.querySelector('#btnReplayAll')?.addEventListener('click', () => {
     stageManager.resetAllProgress();
     expedition.stepsCount = 0;
-    const startT = Math.max(0.02, expedition.gateTs[0] - expedition.standOffsetT - expedition.stepStrideT * 2.5);
-    expedition.currentT = startT;
-    expedition.targetT = startT;
+    expedition.placeAtNode('START');
     nextFoot = 'left';
     openHub();
   });
@@ -524,14 +694,13 @@ async function startCameraMode() {
     btnInputMode.textContent = '鏡頭';
     btnInputMode.classList.remove('active');
     renderer.resize();
-    renderExpeditionDock();
-    if (inHub) updateWalkGuideUI();
+    if (inHub) updateHubUI();
     return true;
   } catch (err) {
     console.error(err);
     camPlaceholder.hidden = false;
     camPlaceholder.innerHTML = `無法啟動鏡頭<br/>可切換滑鼠模擬`;
-    alert(`無法啟動 Webcam：${err.message}\n你也可以切換「滑鼠模擬」試玩所有關卡。`);
+    alert(`無法啟動 Webcam：${err.message}\n你也可以切換「滑鼠模擬」試玩完整迷宮。`);
     return false;
   }
 }
@@ -541,19 +710,18 @@ function startMouseMode() {
   inputMode = 'mouse';
   preferredMode = 'mouse';
   camPlaceholder.hidden = false;
-  camPlaceholder.innerHTML = '滑鼠模擬模式<br/>左鍵=右手捏合｜空白鍵=左手握拳<br/>Shift=左手鏡像捏合';
+  camPlaceholder.innerHTML = '滑鼠模擬模式<br/>左/右鍵輪流走｜同鍵×2 轉向<br/>S鍵或中鍵=折返｜開鎖按左鍵+空白';
   camModeLabel.textContent = 'SIM MODE · MOUSE';
   btnInputMode.textContent = '滑鼠';
   btnInputMode.classList.add('active');
-  renderExpeditionDock();
+  if (inHub) updateHubUI();
 }
 
-// 3D Expedition pointer hover & left/right mouse-button stepping (forward only, never backward!)
+// 3D Expedition mouse L/R stepping, L×2/R×2 fork turning, middle-click turn-back
 expeditionCanvas.addEventListener('mousemove', (e) => {
   if (!inHub) return;
-  const hitIdx = expedition.setPointer(e.clientX, e.clientY);
-  expeditionCanvas.style.cursor =
-    hitIdx !== -1 && stageManager.isStageUnlocked(hitIdx) ? 'pointer' : 'default';
+  const hitId = expedition.setPointer(e.clientX, e.clientY);
+  expeditionCanvas.style.cursor = hitId ? 'pointer' : 'default';
 });
 
 expeditionCanvas.addEventListener('contextmenu', (e) => {
@@ -562,13 +730,14 @@ expeditionCanvas.addEventListener('contextmenu', (e) => {
 
 expeditionCanvas.addEventListener('mousedown', (e) => {
   if (!inHub) return;
-  if (e.button === 0) {
-    // Left mouse button -> Left step forward (never steps backward)
-    triggerFootStep('left');
-  } else if (e.button === 2) {
-    // Right mouse button -> Right step forward (never steps backward)
+  if (e.button === 0) handleMazeTap('left');
+  else if (e.button === 2) {
     e.preventDefault();
-    triggerFootStep('right');
+    handleMazeTap('right');
+  } else if (e.button === 1) {
+    e.preventDefault();
+    handleMazeTap('both');
+    handleMazeTap('both');
   }
 });
 
@@ -576,18 +745,54 @@ btnFootLeft.addEventListener('contextmenu', (e) => e.preventDefault());
 btnFootRight.addEventListener('contextmenu', (e) => e.preventDefault());
 btnFootLeft.addEventListener('mousedown', (e) => {
   e.stopPropagation();
-  if (e.button === 0) triggerFootStep('left');
-  else if (e.button === 2) triggerFootStep('right');
+  handleMazeTap('left');
 });
 btnFootRight.addEventListener('mousedown', (e) => {
   e.stopPropagation();
-  if (e.button === 2 || e.button === 0) triggerFootStep('right');
+  handleMazeTap('right');
 });
+
+btnBranchLeft.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const target = expedition.chooseBranch('left', stageManager);
+  if (target) {
+    audio.play('snap');
+    audio.play('step');
+    nextFoot = 'right';
+    mazeControls.reset();
+    updateHubUI();
+  }
+});
+
+btnBranchRight.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const target = expedition.chooseBranch('right', stageManager);
+  if (target) {
+    audio.play('snap');
+    audio.play('step');
+    nextFoot = 'left';
+    mazeControls.reset();
+    updateHubUI();
+  }
+});
+
+btnTurnBack.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const backTarget = expedition.turnBack();
+  if (backTarget) {
+    audio.play('snap');
+    audio.play('step');
+    nextFoot = 'right';
+    mazeControls.reset();
+    updateHubUI();
+  }
+});
+
 camPlaceholder.addEventListener('click', () => {
   if (inputMode !== 'camera') startCameraMode();
 });
 
-// Mouse & keyboard listeners for lock simulation mode
+// Lock-picking mouse & keyboard controls + Hub keyboard shortcuts (A=left, D=right, S=turn back)
 window.addEventListener('mousemove', (e) => {
   const bounds = renderer.getLockBounds();
   mouseState.x = (e.clientX - bounds.left) / bounds.width;
@@ -608,11 +813,22 @@ window.addEventListener('mouseup', (e) => {
 window.addEventListener('keydown', (e) => {
   if (inHub && !e.repeat) {
     if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
-      triggerFootStep('left');
+      handleMazeTap('left');
       return;
     }
     if (e.code === 'KeyD' || e.code === 'ArrowRight') {
-      triggerFootStep('right');
+      handleMazeTap('right');
+      return;
+    }
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') {
+      const backTarget = expedition.turnBack();
+      if (backTarget) {
+        audio.play('snap');
+        audio.play('step');
+        nextFoot = 'right';
+        mazeControls.reset();
+        updateHubUI();
+      }
       return;
     }
   }
@@ -640,7 +856,7 @@ window.addEventListener('keyup', (e) => {
   }
 });
 
-// UI Button wiring
+// HUD Buttons
 dockBtnCam.addEventListener('click', () => {
   preferredMode = 'camera';
   startCameraMode();
@@ -651,12 +867,10 @@ dockBtnMouse.addEventListener('click', () => {
 });
 
 dockBtnReset.addEventListener('click', () => {
-  if (confirm('確定要重置所有破關進度，讓冒險家回到起點嗎？')) {
+  if (confirm('確定要重置整場迷宮冒險進度、道具與小地圖嗎？')) {
     stageManager.resetAllProgress();
     expedition.stepsCount = 0;
-    const startT = Math.max(0.02, expedition.gateTs[0] - expedition.standOffsetT - expedition.stepStrideT * 2.5);
-    expedition.currentT = startT;
-    expedition.targetT = startT;
+    expedition.placeAtNode('START');
     nextFoot = 'left';
     openHub();
   }
@@ -672,10 +886,10 @@ btnReset.addEventListener('click', () => {
     audio.play('pulse');
     return;
   }
-  stageManager.resetCurrentStage();
+  stageManager.resetCurrentPuzzle();
   lastStageState = 'playing';
   audio.play('tick');
-  syncStageUI();
+  syncPuzzleUI();
 });
 
 btnInputMode.addEventListener('click', () => {
@@ -695,13 +909,19 @@ btnToggleCam.addEventListener('click', () => {
   if (!collapsed) renderer.resize();
 });
 
+btnToggleMap.addEventListener('click', () => {
+  const collapsed = miniMapWidget.classList.toggle('collapsed');
+  btnToggleMap.textContent = collapsed ? '+' : '−';
+  if (!collapsed) miniMap.resize();
+});
+
 btnPulse.addEventListener('click', () => {
   if (inHub) {
     if (flareCooldown <= 0) {
-      flareCooldown = 5.0;
+      flareCooldown = stageManager.hasItem('firefly-wick') ? 2.5 : 5.0;
       expedition.fireFlare();
       audio.play('pulse');
-      termHint.textContent = '已施放森林照明彈！迷霧前方的古林閘門已暫時照亮。';
+      termHint.textContent = '已施放森林照明彈！前方迷霧與迷宮通道已暫時照亮。';
     }
     return;
   }
@@ -714,6 +934,7 @@ btnPulse.addEventListener('click', () => {
 window.addEventListener('resize', () => {
   renderer.resize();
   expedition.resize();
+  miniMap.resize();
 });
 
 // Main Loop
@@ -734,31 +955,26 @@ function tick(now) {
   }
 
   if (inHub) {
-    // Desk-tapping walk controls with Left & Right index fingers!
+    stageManager.totalElapsed += dt;
+
+    // Air-tap gestures for walking, L×2 left turn, R×2 right turn, LR×2 turn back!
     if (inputMode === 'camera') {
-      if (hands.left.tapJustTriggered) triggerFootStep('left');
-      else if (hands.right.tapJustTriggered) triggerFootStep('right');
+      const lTap = hands.left.tapJustTriggered;
+      const rTap = hands.right.tapJustTriggered;
+      if (lTap && rTap) handleMazeTap('both');
+      else if (lTap) handleMazeTap('left');
+      else if (rTap) handleMazeTap('right');
     }
 
-    const wasWalking = expedition.isWalking;
     expedition.update(dt);
-    if (wasWalking && !expedition.isWalking) {
-      updateExpeditionTerminal();
-      if (pendingAutoEnterIdx !== null) {
-        const idxToEnter = pendingAutoEnterIdx;
-        pendingAutoEnterIdx = null;
-        audio.play('snap');
-        autoEnterTimer = setTimeout(() => {
-          autoEnterTimer = null;
-          if (inHub) enterStage(idxToEnter);
-        }, 260);
-      }
-    }
 
-    // Project 3D anchors onto compact side-by-side L / R footprints
+    // Project 3D anchors onto compact footprints, junction branch signs, and node badges
     const anchors = expedition.getProjectedAnchors();
-    const allCleared = stageManager.clearedIds.size >= stageManager.stages.length;
-    if (anchors.footprint.visible && !allCleared) {
+    const atJunction = expedition.isAtJunction();
+    const curNode = stageManager.nodeMap[expedition.atNodeId];
+    const isDeadEnd = !atJunction && !curNode?.next && stageManager.clearedIds.has(curNode?.id);
+
+    if (anchors.footprint.visible && !atJunction && !isDeadEnd) {
       btnFootLeft.style.display = 'block';
       btnFootLeft.style.left = `${anchors.footprint.x - 24}px`;
       btnFootLeft.style.top = `${anchors.footprint.y + 34}px`;
@@ -771,32 +987,54 @@ function tick(now) {
       btnFootRight.style.display = 'none';
     }
 
-    anchors.gates.forEach((ga, idx) => {
-      const btn = gateBadgeButtons[idx];
-      // Show badge only for immediate nearby gate inside the clear viewport safe zone
-      const distT = Math.abs(expedition.gateTs[idx] - expedition.currentT);
-      const inSafeZone = ga.y > 145 && ga.y < window.innerHeight - 135;
-      if (ga.visible && distT < 0.085 && inSafeZone) {
-        btn.style.display = 'block';
-        btn.style.left = `${ga.x}px`;
-        btn.style.top = `${ga.y}px`;
-      } else {
-        btn.style.display = 'none';
-      }
-    });
+    if (atJunction && anchors.leftBranch?.visible && anchors.rightBranch?.visible) {
+      btnBranchLeft.style.display = 'block';
+      btnBranchLeft.style.left = `${Math.max(120, anchors.leftBranch.x - 40)}px`;
+      btnBranchLeft.style.top = `${Math.max(165, Math.min(window.innerHeight - 190, anchors.leftBranch.y))}px`;
 
-    // Bottom status bar in Explorer style (matching screenshot!)
-    const nextStage = stageManager.stages[stageManager.getNextPlayableIndex()];
-    stripStage.innerHTML = `FOREST RIDGE <strong>${nextStage.id}</strong>`;
+      btnBranchRight.style.display = 'block';
+      btnBranchRight.style.left = `${Math.min(window.innerWidth - 130, anchors.rightBranch.x + 40)}px`;
+      btnBranchRight.style.top = `${Math.max(165, Math.min(window.innerHeight - 190, anchors.rightBranch.y))}px`;
+    } else {
+      btnBranchLeft.style.display = 'none';
+      btnBranchRight.style.display = 'none';
+    }
+
+    // Show floating badge only for closest visible non-junction node inside safe zone
+    const visibleSet = new Set();
+    for (const na of anchors.nodes) {
+      const btn = nodeBadgeMap.get(na.nodeId);
+      if (!btn) continue;
+      if (atJunction && na.nodeId === expedition.atNodeId) continue;
+      const inSafeZone = na.y > 145 && na.y < window.innerHeight - 140 && na.x > 80 && na.x < window.innerWidth - 260;
+      const isFocus = na.nodeId === expedition.atNodeId || na.nodeId === expedition.toNodeId;
+      if (na.visible && inSafeZone && isFocus) {
+        btn.style.display = 'block';
+        btn.style.left = `${na.x}px`;
+        btn.style.top = `${na.y}px`;
+        visibleSet.add(na.nodeId);
+      }
+    }
+    for (const [id, btn] of nodeBadgeMap.entries()) {
+      if (!visibleSet.has(id)) btn.style.display = 'none';
+    }
+
+    // Bottom status bar
+    stripStage.innerHTML = `NODE <strong>${curNode?.id ?? 'START'}</strong>`;
     stripMode.innerHTML = `STEPS <strong>${expedition.stepsCount}</strong>`;
     stripHands.innerHTML = `DEPTH <strong>${expedition.getDistanceMeters()}m</strong>`;
-    stripTime.innerHTML = `CLEARED <strong>${stageManager.clearedIds.size} / ${stageManager.stages.length}</strong>`;
+    stripTime.innerHTML = `CHESTS <strong>${stageManager.getOpenedChestCount()} / ${stageManager.getTotalChestCount()}</strong>`;
 
-    // Telemetry bars show lantern energy / forest echo while exploring
-    const litCount = Math.max(2, Math.round((stageManager.clearedIds.size / stageManager.stages.length) * 10));
+    // Telemetry bars
+    const litCount = Math.max(2, Math.round((stageManager.clearedIds.size / stageManager.getTotalPuzzleCount()) * 10));
     tensionSegments.forEach((seg, idx) => seg.classList.toggle('lit', idx < litCount));
     renderer.renderWaveform(expedition.isWalking ? 0.72 : 0.45, expedition.isWalking ? 0.6 : 0.2);
     if (inputMode === 'camera') renderer.renderHandCam(hands, true);
+
+    // Live Fog-of-War Mini-Map render when compass is unlocked!
+    if (stageManager.hasItem('forest-compass') && !miniMapWidget.classList.contains('collapsed')) {
+      miniMap.render(stageManager, expedition.heroPos, expedition.facingDir, expedition.time);
+    }
 
     if (flareCooldown > 0) {
       btnPulse.disabled = true;
@@ -816,7 +1054,7 @@ function tick(now) {
     if (stageManager.stageState !== lastStageState) {
       lastStageState = stageManager.stageState;
       if (lastStageState === 'stage-clear' || lastStageState === 'all-clear') {
-        syncStageUI();
+        syncPuzzleUI();
         setTimeout(() => showStageClearModal(lastStageState === 'all-clear'), 650);
       }
     }
@@ -839,15 +1077,16 @@ function tick(now) {
     }
 
     renderer.renderMain(dt, stageManager, hands);
-    if (inputMode === 'camera') renderer.renderHandCam(hands);
+    if (inputMode === 'camera') renderer.renderHandCam(hands, false);
     renderer.renderWaveform(telemetry.resonance ?? 0.2, telemetry.tension ?? 0);
   }
 
   requestAnimationFrame(tick);
 }
 
+expedition.placeAtNode(stageManager.currentNodeId);
 renderer.resize();
 expedition.resize();
-syncStageUI();
+miniMap.resize();
 openHub();
 requestAnimationFrame(tick);

@@ -1,0 +1,17 @@
+{
+  "name": "sylva-holo-lock",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host localhost --port 5174",
+    "build": "vite build",
+    "preview": "vite preview --host localhost --port 5174"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "latest"
+  },
+  "devDependencies": {
+    "vite": "latest"
+  }
+}

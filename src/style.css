@@ -1,0 +1,527 @@
+:root {
+  --bg-deep: #040a08;
+  --panel-bg: rgba(5, 20, 15, 0.76);
+  --panel-border: rgba(94, 234, 212, 0.34);
+  --emerald: #4ade80;
+  --mint: #5eead4;
+  --amber: #fbbf24;
+  --coral: #fb7185;
+  --text: #ecfdf5;
+  --muted: rgba(209, 250, 229, 0.62);
+  --mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', 'Noto Sans TC', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--text);
+  font-family: var(--mono);
+}
+
+#app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* Fullscreen game stage */
+#stageCanvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+}
+
+/* Subtle scanline film overlay */
+.scanlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(94, 234, 212, 0.025) 0px,
+    rgba(94, 234, 212, 0.025) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  z-index: 2;
+}
+
+/* HUD overlay container */
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud button,
+.hud .interactive {
+  pointer-events: auto;
+}
+
+/* Top-Left AI Terminal Box (matching screenshot) */
+.terminal-box {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  width: min(440px, calc(100vw - 120px));
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 10px 14px 12px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 28px rgba(74, 222, 128, 0.08), inset 0 0 18px rgba(94, 234, 212, 0.04);
+}
+
+.terminal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--mint);
+  padding-bottom: 7px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(94, 234, 212, 0.18);
+}
+
+.terminal-head .dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 8px var(--emerald);
+  margin-right: 7px;
+}
+
+.terminal-body {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.terminal-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--amber);
+}
+
+.cursor-block {
+  display: inline-block;
+  width: 8px;
+  height: 13px;
+  background: var(--mint);
+  vertical-align: -2px;
+  margin-left: 4px;
+  animation: blink 1s steps(2, start) infinite;
+}
+
+@keyframes blink {
+  to { opacity: 0; }
+}
+
+/* Top-Right Compact Circular Icons */
+.top-actions {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+  color: var(--mint);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(8px);
+  transition: all 0.2s ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--emerald);
+  color: var(--text);
+  box-shadow: 0 0 14px rgba(74, 222, 128, 0.35);
+}
+
+.icon-btn.active {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+/* Bottom-Left PULSE Button (matching FLARE in screenshot) */
+.bottom-left {
+  position: absolute;
+  left: 22px;
+  bottom: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.pulse-btn {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  border: 2px solid var(--mint);
+  background: radial-gradient(circle, rgba(74, 222, 128, 0.18), rgba(5, 20, 15, 0.85));
+  color: var(--mint);
+  font-family: var(--mono);
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: 0 0 20px rgba(94, 234, 212, 0.25);
+  transition: all 0.2s ease;
+}
+
+.pulse-btn:hover:not(:disabled) {
+  transform: scale(1.06);
+  border-color: var(--emerald);
+  box-shadow: 0 0 26px rgba(74, 222, 128, 0.5);
+}
+
+.pulse-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pulse-label {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--mint);
+}
+
+.cleared-counter {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cleared-counter .diamond {
+  color: var(--amber);
+  text-shadow: 0 0 8px var(--amber);
+}
+
+/* Bottom-Right Hand Cam PiP + Telemetry Bars (matching screenshot) */
+.handcam-widget {
+  position: absolute;
+  right: 18px;
+  bottom: 44px;
+  width: 244px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 8px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 26px rgba(0, 0, 0, 0.55);
+}
+
+.handcam-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--mint);
+  margin-bottom: 6px;
+}
+
+.handcam-head .live-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 6px var(--emerald);
+  margin-right: 5px;
+}
+
+.mini-btn {
+  background: transparent;
+  border: 1px solid rgba(94, 234, 212, 0.3);
+  color: var(--mint);
+  border-radius: 4px;
+  width: 20px;
+  height: 18px;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.handcam-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #030a08;
+  border: 1px solid rgba(94, 234, 212, 0.22);
+}
+
+.handcam-widget.collapsed .handcam-viewport {
+  display: none;
+}
+
+#webcam {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  opacity: 0.78;
+  filter: contrast(1.08) saturate(0.85);
+}
+
+#camCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cam-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 10px;
+  background: rgba(3, 10, 8, 0.75);
+}
+
+.telemetry-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.telemetry-label {
+  width: 28px;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+}
+
+.seg-bar {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  height: 10px;
+}
+
+.seg-bar span {
+  border-radius: 2px;
+  background: rgba(94, 234, 212, 0.14);
+  border: 1px solid rgba(94, 234, 212, 0.16);
+  transition: background 0.12s ease;
+}
+
+.seg-bar span.lit {
+  background: var(--emerald);
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+}
+
+#waveCanvas {
+  flex: 1;
+  height: 24px;
+  display: block;
+}
+
+/* Bottom Status Strip (matching screenshot) */
+.status-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  background: rgba(3, 10, 8, 0.85);
+  border-top: 1px solid rgba(94, 234, 212, 0.18);
+}
+
+.status-strip strong {
+  color: var(--mint);
+  font-weight: 600;
+}
+
+/* Stage Drawer */
+.stage-drawer {
+  position: absolute;
+  top: 18px;
+  right: 70px;
+  width: 270px;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  background: rgba(4, 16, 12, 0.94);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 12px;
+  backdrop-filter: blur(12px);
+  z-index: 25;
+}
+
+.stage-drawer[hidden] {
+  display: none;
+}
+
+.drawer-title {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--mint);
+  margin-bottom: 10px;
+}
+
+.stage-item {
+  width: 100%;
+  text-align: left;
+  background: rgba(94, 234, 212, 0.05);
+  border: 1px solid rgba(94, 234, 212, 0.16);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  color: var(--text);
+  font-family: var(--mono);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.stage-item:hover {
+  border-color: var(--mint);
+  background: rgba(94, 234, 212, 0.12);
+}
+
+.stage-item.current {
+  border-color: var(--emerald);
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.25);
+}
+
+.stage-item .meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+
+.stage-item .meta .badge-clear {
+  color: var(--emerald);
+}
+
+.stage-item .name {
+  font-size: 12px;
+}
+
+/* Center Modal (Welcome / Stage Clear) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 8, 6, 0.72);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  z-index: 30;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-card {
+  width: min(460px, 90vw);
+  background: rgba(5, 20, 15, 0.94);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 24px 26px;
+  box-shadow: 0 0 40px rgba(74, 222, 128, 0.14);
+  text-align: center;
+}
+
+.modal-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--mint);
+  margin: 0 0 8px;
+}
+
+.modal-card h1 {
+  margin: 0 0 10px;
+  font-size: 22px;
+  color: var(--text);
+}
+
+.modal-card p {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btn-primary,
+.btn-secondary {
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 10px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-primary {
+  background: rgba(74, 222, 128, 0.2);
+  border: 1px solid var(--emerald);
+  color: var(--text);
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.25);
+}
+
+.btn-primary:hover {
+  background: rgba(74, 222, 128, 0.35);
+}
+
+.btn-secondary {
+  background: rgba(94, 234, 212, 0.08);
+  border: 1px solid rgba(94, 234, 212, 0.32);
+  color: var(--mint);
+}
+
+.btn-secondary:hover {
+  background: rgba(94, 234, 212, 0.18);
+}

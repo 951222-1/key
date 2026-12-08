@@ -5,6 +5,9 @@ import { MazeControlInterpreter } from './input/mazeControls.js';
 import { StageManager } from './game/stageManager.js';
 import { ITEMS, SYLVA_CHATTER } from './game/mazeGraph.js';
 import { AudioSynth } from './game/audioSynth.js';
+import { StoryAudio } from './game/storyAudio.js';
+import { VoiceDirector } from './game/voiceDirector.js';
+import { VOICE_BY_ID, VOICE_PROFILES } from './game/voiceScript.js';
 import { StageRenderer } from './ui/stageRenderer.js';
 import { MiniMapRenderer } from './ui/miniMap.js';
 import { ForestExpeditionScene } from './scene/forestExpedition.js';
@@ -74,6 +77,7 @@ app.innerHTML = `
       <div class="terminal-body">
         <div id="termBriefing"></div>
         <div class="terminal-hint">&gt; <span id="termHint">提燈冒險家已就位，準備出發…</span><span class="cursor-block"></span></div>
+        <div class="voice-caption" id="voiceCaptionHub" role="status" aria-live="polite" hidden></div>
       </div>
     </section>
 
@@ -93,7 +97,8 @@ app.innerHTML = `
       <button class="icon-btn" id="btnHub" title="回到 3D 森林迷宮">探險</button>
       <button class="icon-btn" id="btnReset" title="重置本關">重置</button>
       <button class="icon-btn" id="btnInputMode" title="切換鏡頭 / 滑鼠模擬">鏡頭</button>
-      <button class="icon-btn" id="btnMute" title="音效開關">音效</button>
+      <button class="icon-btn" id="btnMute" title="全部聲音開關：英文語音、配樂與音效" aria-pressed="false">聲音</button>
+      <button class="icon-btn" id="btnReplayVoice" title="重播上一句英文台詞">重播</button>
     </div>
 
     <!-- Bottom-Left FLARE / PULSE Button + Adventure Inventory Pouch -->
@@ -172,6 +177,7 @@ app.innerHTML = `
         <div class="tut-meter" id="tutMeter" hidden><div class="tut-meter-fill" id="tutMeterFill"></div></div>
         <div class="tut-live-status" id="tutLiveStatus">等待動作中…</div>
       </div>
+      <div class="voice-caption" id="voiceCaptionIntro" role="status" aria-live="polite" hidden></div>
       <div class="tut-foot-row">
         <button class="btn-secondary" id="btnTutBackStory" style="min-width:120px; padding:10px 16px; font-size:13px;">← 重看序幕</button>
         <div class="modal-actions" id="tutFinishActions" hidden>
@@ -188,6 +194,7 @@ app.innerHTML = `
       <h1 id="modalTitle">解鎖成功</h1>
       <div id="modalRewards"></div>
       <p id="modalDesc"></p>
+      <div class="voice-caption" id="voiceCaptionModal" role="status" aria-live="polite" hidden></div>
       <div class="modal-actions" id="modalActions"></div>
       <div class="modal-hand-tip" id="modalHandTip">👆 用手指對準按鈕並「對空氣點一下 / 輕捏」（或停留 0.9 秒）即可按下</div>
     </div>
@@ -280,6 +287,12 @@ const gestureEngine = new GestureEngine();
 const mazeControls = new MazeControlInterpreter();
 const stageManager = new StageManager();
 const audio = new AudioSynth();
+const storyAudio = new StoryAudio({
+  catalogue: VOICE_BY_ID,
+  baseUrl: import.meta.env.BASE_URL,
+  onSubtitle: renderVoiceCaption,
+});
+const voiceDirector = new VoiceDirector(storyAudio);
 const renderer = new StageRenderer(stageCanvas, camCanvas, waveCanvas);
 const miniMap = new MiniMapRenderer(miniMapCanvas);
 const expedition = new ForestExpeditionScene(expeditionCanvas);
@@ -310,7 +323,87 @@ let tutBackCount = 0;
 let tutLastTap = { left: -9999, right: -9999 };
 let tutLastPairTime = -9999;
 
+function toggleSound() {
+  audio.setMuted(!audio.muted);
+  storyAudio.setMuted(audio.muted);
+  btnMute.textContent = audio.muted ? '靜音' : '聲音';
+  btnMute.classList.toggle('active', audio.muted);
+  btnMute.setAttribute('aria-pressed', String(audio.muted));
+  if (storyAudio.current) renderVoiceCaption(storyAudio.current.line, 'playing');
+}
+
+function renderVoiceCaption(line, state) {
+  const hosts = ['voiceCaptionHub', 'voiceCaptionModal', 'voiceCaptionIntro'].map((id) => document.getElementById(id));
+  for (const host of hosts) {
+    host.hidden = true;
+    host.replaceChildren();
+    delete host.dataset.voiceId;
+  }
+  audio.setDucked(Boolean(line));
+  if (!line) return;
+  const host = introPhase === 'tutorial' || introPhase === 'ready'
+    ? hosts[2] : modalBackdrop.hidden ? hosts[0] : hosts[1];
+  const heading = document.createElement('strong');
+  heading.textContent = `${VOICE_PROFILES[line.speaker].label}｜英文配音${audio.muted ? '（已靜音）' : ''}`;
+  const subtitle = document.createElement('p');
+  subtitle.className = 'voice-caption-zh';
+  subtitle.textContent = line.trigger === 'lore'
+    ? '英文朗讀中，中文全文請見上方文件。'
+    : line.zh.replace(/^SYLVA[：:]\s*/, '').replace(/^「|」$/g, '');
+  const transcript = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = '查看英文台詞';
+  const english = document.createElement('p');
+  english.lang = 'en';
+  english.textContent = line.en;
+  transcript.append(summary, english);
+  const controls = document.createElement('div');
+  controls.className = 'voice-caption-controls';
+  for (const [label, action] of [
+    ['重播這句', () => storyAudio.replay()],
+    ['停止朗讀', () => storyAudio.stop()],
+    [audio.muted ? '開啟聲音' : '全部靜音', toggleSound],
+  ]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.addEventListener('click', action);
+    controls.appendChild(button);
+  }
+  host.append(heading, subtitle, transcript, controls);
+  if (state === 'unavailable') {
+    const status = document.createElement('p');
+    status.className = 'voice-caption-note';
+    status.textContent = '語音暫時無法播放，請閱讀字幕；遊戲可繼續。';
+    host.appendChild(status);
+    console.warn(`Voice unavailable: ${line.id}`);
+  }
+  host.dataset.voiceId = line.id;
+  host.hidden = false;
+}
+
+function speakCurrentNode() {
+  const node = stageManager.nodeMap[expedition.atNodeId];
+  voiceDirector.enterNode(node, {
+    missing: node ? stageManager.getMissingItems(node.id).length > 0 : false,
+    cleared: node ? stageManager.clearedIds.has(node.id) : false,
+  });
+}
+
+function unlockGameAudio() {
+  if (storyAudio.unlocked) return;
+  audio._ensure();
+  storyAudio.unlock();
+  if (introPhase === 'none') speakCurrentNode();
+}
+
+document.addEventListener('pointerdown', unlockGameAudio, { capture: true, once: true });
+document.addEventListener('keydown', unlockGameAudio, { capture: true, once: true });
+document.addEventListener('visibilitychange', () => storyAudio.setSuspended(document.hidden));
+window.addEventListener('pagehide', () => storyAudio.dispose());
+
 function openIntroPrologue() {
+  storyAudio.setScene('prologue');
   introPhase = 'prologue';
   introOverlay.hidden = false;
   introPrologueView.hidden = false;
@@ -340,10 +433,12 @@ function finishIntroAndStartGame() {
   stageManager._save();
   audio.play('unlock');
   openHub();
+  speakCurrentNode();
 }
 
 function renderTutorialStepUI() {
   const isCam = inputMode === 'camera';
+  voiceDirector.tutorial(tutStep, isCam ? 'camera' : 'mouse');
   tutStepsBar.querySelectorAll('.tut-step-pill').forEach((el) => {
     const idx = Number(el.dataset.step);
     el.classList.toggle('done', idx < tutStep);
@@ -594,6 +689,9 @@ function showProverbFlash(text) {
 function openLoreReader(itemId) {
   const item = ITEMS[itemId];
   if (!item || !item.fullText) return;
+  proverbBanner.classList.remove('show');
+  clearTimeout(proverbTimer);
+  const returnToRewards = !inHub && ['stage-clear', 'all-clear'].includes(stageManager.stageState);
   modalEyebrow.textContent = 'ARCHIVE // 收集品檢視';
   modalTitle.textContent = `${item.icon} ${item.name}`;
   modalRewards.innerHTML = `
@@ -603,12 +701,16 @@ function openLoreReader(itemId) {
     </div>
   `;
   modalDesc.textContent = '';
-  modalActions.innerHTML = `<button class="btn-primary" id="btnCloseLore">收起文件</button>`;
+  modalActions.innerHTML = `<button class="btn-primary" id="btnCloseLore">收起文件</button><button class="btn-secondary" id="btnReadLore">重播英文朗讀</button>`;
   modalOpenedAt = performance.now();
   modalDwellSec = 0;
   modalBackdrop.hidden = false;
+  voiceDirector.lore(itemId);
+  document.querySelector('#btnReadLore')?.addEventListener('click', () => voiceDirector.lore(itemId));
   document.querySelector('#btnCloseLore')?.addEventListener('click', () => {
+    storyAudio.stop();
     modalBackdrop.hidden = true;
+    if (returnToRewards) showStageClearModal(stageManager.stageState === 'all-clear', false);
   });
 }
 
@@ -850,6 +952,7 @@ function attemptEnterPuzzle(nodeId) {
 
   const missing = stageManager.getMissingItems(nodeId);
   if (missing.length > 0 && !stageManager.clearedIds.has(nodeId)) {
+    voiceDirector.enterNode(node, { missing: true });
     audio.play('warn');
     updateHubUI();
     return;
@@ -867,6 +970,7 @@ expedition.onArriveNode = (nodeId) => {
 
   const node = stageManager.nodeMap[nodeId];
   if (!node) return;
+  speakCurrentNode();
 
   // Automatically enter uncleared trials, chests, repairs, and unlocked boss gates!
   if (stageManager.isPlayablePuzzleNode(nodeId) && !stageManager.clearedIds.has(nodeId)) {
@@ -919,6 +1023,7 @@ function handleMazeTap(side) {
 
   if (cmd === 'turn-back') {
     const backTarget = expedition.turnBack();
+    if (backTarget && Math.random() < 0.45) storyAudio.speak('chatter_turn_back');
     if (backTarget) {
       audio.play('snap');
       audio.play('step');
@@ -964,6 +1069,7 @@ function handleMazeTap(side) {
 }
 
 function openHub() {
+  storyAudio.stop();
   inHub = true;
   if (autoEnterTimer) {
     clearTimeout(autoEnterTimer);
@@ -1006,6 +1112,8 @@ async function enterStage(nodeId) {
   miniMapWidget.hidden = true;
   btnHub.classList.remove('active');
   renderer.resize();
+  voiceDirector.enterNode(stageManager.nodeMap[nodeId]);
+  if (storyAudio.current) renderVoiceCaption(storyAudio.current.line, 'playing');
 }
 
 function syncPuzzleUI() {
@@ -1018,7 +1126,7 @@ function syncPuzzleUI() {
   renderInventoryPouch();
 }
 
-function showStageClearModal(allClear) {
+function showStageClearModal(allClear, playVoice = true) {
   const node = stageManager.activePuzzleNode;
   if (!node) return;
   const awarded = stageManager.lastAwardedItems;
@@ -1086,15 +1194,25 @@ function showStageClearModal(allClear) {
   modalOpenedAt = performance.now();
   modalDwellSec = 0;
   modalBackdrop.hidden = false;
+  if (playVoice) voiceDirector.clearNode(node, allClear ? stageManager.getEndingData().id : null);
+  for (const item of awarded.filter((entry) => entry.fullText)) {
+    const readButton = document.createElement('button');
+    readButton.className = 'btn-secondary';
+    readButton.textContent = `英文朗讀：${item.name}`;
+    readButton.addEventListener('click', () => openLoreReader(item.id));
+    modalActions.appendChild(readButton);
+  }
 
   document.querySelector('#btnBackToHub')?.addEventListener('click', () => {
     openHub();
   });
   document.querySelector('#btnReplayStage')?.addEventListener('click', () => {
+    modalBackdrop.hidden = true;
+    storyAudio.setScene(null);
+    voiceDirector.enterNode(node);
     stageManager.resetCurrentPuzzle();
     lastStageState = 'playing';
     syncPuzzleUI();
-    modalBackdrop.hidden = true;
   });
   document.querySelector('#btnReplayAll')?.addEventListener('click', () => {
     stageManager.resetAllProgress();
@@ -1246,6 +1364,7 @@ btnBranchRight.addEventListener('click', (e) => {
 btnTurnBack.addEventListener('click', (e) => {
   e.stopPropagation();
   const backTarget = expedition.turnBack();
+    if (backTarget && Math.random() < 0.45) storyAudio.speak('chatter_turn_back');
   if (backTarget) {
     audio.play('snap');
     audio.play('step');
@@ -1303,6 +1422,7 @@ window.addEventListener('keydown', (e) => {
     }
     if (e.code === 'KeyS' || e.code === 'ArrowDown') {
       const backTarget = expedition.turnBack();
+    if (backTarget && Math.random() < 0.45) storyAudio.speak('chatter_turn_back');
       if (backTarget) {
         audio.play('snap');
         audio.play('step');
@@ -1368,6 +1488,8 @@ btnReset.addEventListener('click', () => {
     audio.play('pulse');
     return;
   }
+  storyAudio.setScene(null);
+  voiceDirector.enterNode(stageManager.activePuzzleNode);
   stageManager.resetCurrentPuzzle();
   lastStageState = 'playing';
   audio.play('tick');
@@ -1379,11 +1501,8 @@ btnInputMode.addEventListener('click', () => {
   else startCameraMode();
 });
 
-btnMute.addEventListener('click', () => {
-  audio.muted = !audio.muted;
-  btnMute.textContent = audio.muted ? '靜音' : '音效';
-  btnMute.classList.toggle('active', audio.muted);
-});
+btnMute.addEventListener('click', toggleSound);
+document.querySelector('#btnReplayVoice').addEventListener('click', () => storyAudio.replay());
 
 btnToggleCam.addEventListener('click', () => {
   const collapsed = handcamWidget.classList.toggle('collapsed');
@@ -1404,6 +1523,7 @@ btnPulse.addEventListener('click', () => {
       expedition.fireFlare();
       audio.play('pulse');
       termHint.textContent = `SYLVA：${SYLVA_CHATTER.flare}`;
+      storyAudio.speak('chatter_flare');
     }
     return;
   }
@@ -1477,6 +1597,7 @@ function tick(now) {
       if (junctionIdleSec >= 15 && !junctionHintShown) {
         junctionHintShown = true;
         termHint.textContent = `SYLVA：${SYLVA_CHATTER.idleJunction}`;
+        storyAudio.speak('chatter_idle_junction');
       }
     } else {
       junctionIdleSec = 0;
@@ -1553,6 +1674,9 @@ function tick(now) {
       pulseLabel.textContent = 'FLARE';
     }
   } else {
+    if (stageManager.stageState === 'playing' && modalBackdrop.hidden && stageManager.activeLock?.type === 'heart-finale') {
+      voiceDirector.tune(stageManager.hasItem('old-watch'));
+    }
     const telemetry = stageManager.update(dt, hands);
 
     for (const ev of telemetry.events ?? []) {
@@ -1571,6 +1695,7 @@ function tick(now) {
     if (stageManager.lockpickWarnCount >= 2 && stageManager.lockpickWarnCount !== lastLockpickWarnShown && stageManager.activeLock?.type === 'lockpick') {
       lastLockpickWarnShown = stageManager.lockpickWarnCount;
       termHint.textContent = `SYLVA：${SYLVA_CHATTER.lockpickFail}`;
+      storyAudio.speak('chatter_lockpick_fail');
     } else if (telemetry.hint) {
       termHint.textContent = telemetry.hint;
     }
@@ -1608,3 +1733,6 @@ if (!stageManager.introCompleted) {
   openIntroPrologue();
 }
 requestAnimationFrame(tick);
+
+// Reuse actual game commands in browser integration checks, without globals.
+export { stageManager, storyAudio, voiceDirector, enterStage, openLoreReader, showStageClearModal };

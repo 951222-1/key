@@ -1,8 +1,26 @@
 export class AudioSynth {
   constructor() {
     this.ctx = null;
+    this.masterGain = null;
+    this.ducked = false;
     this.muted = false;
     this.lastWarnTime = 0;
+  }
+
+  setMuted(muted) {
+    this.muted = Boolean(muted);
+    this._updateVolume();
+  }
+
+  setDucked(ducked) {
+    this.ducked = Boolean(ducked);
+    this._updateVolume();
+  }
+
+  _updateVolume() {
+    if (this.masterGain) {
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.ducked ? 0.4 : 1, this.ctx.currentTime, 0.025);
+    }
   }
 
   _ensure() {
@@ -11,6 +29,9 @@ export class AudioSynth {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.ducked ? 0.4 : 1;
+      this.masterGain.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -60,7 +81,7 @@ export class AudioSynth {
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.masterGain);
     osc.start(startTime);
     osc.stop(startTime + duration + 0.02);
   }

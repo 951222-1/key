@@ -1,0 +1,298 @@
+{
+  "passed_checks": 29,
+  "checks": [
+    {
+      "name": "no_autoplay_before_interaction",
+      "details": true
+    },
+    {
+      "name": "mouse_tutorial_voice",
+      "details": {
+        "id": "tutorial_walk_mouse",
+        "time": 0.072208,
+        "source": "http://127.0.0.1:5189/audio/voice/tutorial_walk_mouse.mp3",
+        "caption": "tutorial_walk_mouse",
+        "musicPlaying": true,
+        "musicVolume": 0.2649404081632653
+      }
+    },
+    {
+      "name": "tutorial_pinch_voice",
+      "details": {
+        "id": "tutorial_pinch_mouse",
+        "time": 0.036905,
+        "source": "http://127.0.0.1:5189/audio/voice/tutorial_pinch_mouse.mp3",
+        "caption": "tutorial_pinch_mouse",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "tutorial_fist_voice",
+      "details": {
+        "id": "tutorial_fist_mouse",
+        "time": 0.176147,
+        "source": "http://127.0.0.1:5189/audio/voice/tutorial_fist_mouse.mp3",
+        "caption": "tutorial_fist_mouse",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "tutorial_turn_voice",
+      "details": {
+        "id": "tutorial_turn_mouse",
+        "time": 0.151172,
+        "source": "http://127.0.0.1:5189/audio/voice/tutorial_turn_mouse.mp3",
+        "caption": "tutorial_turn_mouse",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "tutorial_ready_voice",
+      "details": {
+        "id": "tutorial_ready",
+        "time": 0.048867,
+        "source": "http://127.0.0.1:5189/audio/voice/tutorial_ready.mp3",
+        "caption": "tutorial_ready",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "opening_voice",
+      "details": {
+        "id": "enter_start",
+        "time": 0.121758,
+        "source": "http://127.0.0.1:5189/audio/voice/enter_start.mp3",
+        "caption": "enter_start",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "ducking_and_loop",
+      "details": {
+        "loop": true,
+        "volume": 0.24,
+        "playing": true
+      }
+    },
+    {
+      "name": "master_mute_unmute",
+      "details": true
+    },
+    {
+      "name": "replay",
+      "details": {
+        "id": "enter_start",
+        "time": 0.113925,
+        "source": "http://127.0.0.1:5189/audio/voice/enter_start.mp3",
+        "caption": "enter_start",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "stage_entry",
+      "details": {
+        "id": "enter_t5",
+        "time": 0.121016,
+        "source": "http://127.0.0.1:5189/audio/voice/enter_t5.mp3",
+        "caption": "enter_t5",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "stage_clear",
+      "details": {
+        "id": "clear_t5",
+        "time": 0.077377,
+        "source": "http://127.0.0.1:5189/audio/voice/clear_t5.mp3",
+        "caption": "clear_t5",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "master_proverb_queue",
+      "details": {
+        "id": "proverb_t5",
+        "time": 0.066255,
+        "source": "http://127.0.0.1:5189/audio/voice/proverb_t5.mp3",
+        "caption": "proverb_t5",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "replayed_stage_caption_visible",
+      "details": {
+        "id": "enter_t5",
+        "time": 0.111912,
+        "source": "http://127.0.0.1:5189/audio/voice/enter_t5.mp3",
+        "caption": "enter_t5",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "chest_clear",
+      "details": {
+        "id": "clear_c0",
+        "time": 0.118144,
+        "source": "http://127.0.0.1:5189/audio/voice/clear_c0.mp3",
+        "caption": "clear_c0",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "archive_master_reading",
+      "details": {
+        "id": "lore_master_letter_1",
+        "time": 0.104064,
+        "source": "http://127.0.0.1:5189/audio/voice/lore_master_letter_1.mp3",
+        "caption": "lore_master_letter_1",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "narrow_caption_layout",
+      "details": {
+        "viewport": 391,
+        "scrollWidth": 391,
+        "captionWidth": 267.10223388671875,
+        "minButtonHeight": 47.997154235839844
+      }
+    },
+    {
+      "name": "archive_replay",
+      "details": {
+        "id": "lore_master_letter_1",
+        "time": 0.112592,
+        "source": "http://127.0.0.1:5189/audio/voice/lore_master_letter_1.mp3",
+        "caption": "lore_master_letter_1",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "archive_close_returns_to_rewards",
+      "details": true
+    },
+    {
+      "name": "watch_tuning",
+      "details": {
+        "id": "tune_watch",
+        "time": 0.075708,
+        "source": "http://127.0.0.1:5189/audio/voice/tune_watch.mp3",
+        "caption": "tune_watch",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "no_watch_tuning",
+      "details": {
+        "id": "tune_no_watch",
+        "time": 0.079715,
+        "source": "http://127.0.0.1:5189/audio/voice/tune_no_watch.mp3",
+        "caption": "tune_no_watch",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "ending_A_sylva",
+      "details": {
+        "id": "ending_a_sylva",
+        "time": 0.10557,
+        "source": "http://127.0.0.1:5189/audio/voice/ending_a_sylva.mp3",
+        "caption": "ending_a_sylva",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "ending_A_master",
+      "details": {
+        "id": "ending_a_master",
+        "time": 0.073629,
+        "source": "http://127.0.0.1:5189/audio/voice/ending_a_master.mp3",
+        "caption": "ending_a_master",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "ending_B_sylva",
+      "details": {
+        "id": "ending_b_sylva",
+        "time": 0.020311,
+        "source": "http://127.0.0.1:5189/audio/voice/ending_b_sylva.mp3",
+        "caption": "ending_b_sylva",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "ending_B_master",
+      "details": {
+        "id": "ending_b_master",
+        "time": 0.069714,
+        "source": "http://127.0.0.1:5189/audio/voice/ending_b_master.mp3",
+        "caption": "ending_b_master",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "ending_C_sylva",
+      "details": {
+        "id": "ending_c_sylva",
+        "time": 0.115952,
+        "source": "http://127.0.0.1:5189/audio/voice/ending_c_sylva.mp3",
+        "caption": "ending_c_sylva",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "ending_C_master",
+      "details": {
+        "id": "ending_c_master",
+        "time": 0.022777,
+        "source": "http://127.0.0.1:5189/audio/voice/ending_c_master.mp3",
+        "caption": "ending_c_master",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "missing_clip_fallback",
+      "details": {
+        "id": "enter_t2",
+        "time": 0.114946,
+        "source": "http://127.0.0.1:5189/audio/voice/enter_t2.mp3",
+        "caption": "enter_t2",
+        "musicPlaying": true,
+        "musicVolume": 0.24
+      }
+    },
+    {
+      "name": "music_recovery_after_stop",
+      "details": true
+    }
+  ],
+  "screenshots": [
+    "C:\\aiii\\key-audio-publish\\docs\\audio-qa\\desktop-archive.png",
+    "C:\\aiii\\key-audio-publish\\docs\\audio-qa\\narrow-archive.png"
+  ],
+  "runtime_exceptions": [],
+  "expected_network_failure": "Only qa_missing_file.mp3 is intentionally absent.",
+  "verification_boundary": "獨立測試網址上的真實媒體播放測試（測試前後保存並還原存檔）；操作採DOM合成事件與CDP userGesture，過關／結局採狀態注入。非真人點擊、真人全程遊玩、真人攝影機驗證或人耳聽感驗收。"
+}

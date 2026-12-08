@@ -1,7 +1,8 @@
 export class StoryAudio {
-  constructor({ catalogue, baseUrl = '/', createAudio = (src) => new Audio(src), onSubtitle = () => {}, fadeMs = 350, captionHoldMs = 1400 }) {
+  constructor({ catalogue, baseUrl = '/', cacheKey = '', createAudio = (src) => new Audio(src), onSubtitle = () => {}, fadeMs = 350, captionHoldMs = 1400 }) {
     this.catalogue = catalogue;
     this.baseUrl = `${baseUrl.replace(/\/$/, '')}/`;
+    this.voiceQuery = cacheKey ? `?v=${encodeURIComponent(cacheKey)}` : '';
     this.createAudio = createAudio;
     this.onSubtitle = onSubtitle;
     this.fadeMs = fadeMs;
@@ -56,7 +57,7 @@ export class StoryAudio {
     if (!this.unlocked || this.suspended || this.current || !this.queue.length) return;
     clearTimeout(this.captionTimer);
     const line = this.queue.shift();
-    const media = this.createAudio(`${this.baseUrl}${line.file}`);
+    const media = this.createAudio(`${this.baseUrl}${line.file}${this.voiceQuery}`);
     media.muted = Boolean(this.muted);
     media.volume = 0.95;
     const active = { line, media };

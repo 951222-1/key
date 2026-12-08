@@ -2,6 +2,7 @@
 Run from the project root with a Python environment containing edge-tts.
 Existing matching outputs are reused; failed jobs are reported, never substituted.
 """
+import argparse
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -32,7 +33,12 @@ def fingerprint(line, profile):
     return hashlib.sha256(json.dumps({'en': line['en'], **profile}, sort_keys=True).encode()).hexdigest()
 
 def encode(src, dst):
-    command(['ffmpeg', '-y', '-v', 'error', '-i', str(src), '-af', 'loudnorm=I=-17:TP=-2:LRA=9', '-ar', '48000', '-ac', '2', '-codec:a', 'libmp3lame', '-b:a', '128k', str(dst)])
+    preparation = 'aformat=sample_rates=48000:channel_layouts=stereo,'
+    target = 'loudnorm=I=-17:TP=-2:LRA=9'
+    measured = command(['ffmpeg', '-nostats', '-i', str(src), '-af', preparation + target + ':print_format=json', '-f', 'null', '-']).stderr
+    metrics = json.loads(measured[measured.rfind('{'):measured.rfind('}') + 1])
+    normalization = preparation + target + f":measured_I={metrics['input_i']}:measured_TP={metrics['input_tp']}:measured_LRA={metrics['input_lra']}:measured_thresh={metrics['input_thresh']}:offset={metrics['target_offset']}:linear=true"
+    command(['ffmpeg', '-y', '-v', 'error', '-i', str(src), '-af', normalization, '-ar', '48000', '-ac', '2', '-codec:a', 'libmp3lame', '-b:a', '128k', str(dst)])
 
 def inspect(path):
     data = json.loads(command(['ffprobe', '-v', 'error', '-show_entries', 'format=duration,size:stream=sample_rate,channels', '-of', 'json', str(path)]).stdout)
@@ -41,7 +47,23 @@ def inspect(path):
     command(['ffmpeg', '-v', 'error', '-i', str(path), '-f', 'null', '-'])
     return {'duration': round(float(data['format']['duration']), 3), 'bytes': path.stat().st_size, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'decode_ok': True}
 
-async def main():
+def prepare_music(prior, keep_music=False):
+    music = OUTPUT / 'music' / 'forest_loop.ogg'
+    if keep_music:
+        approved = prior.get('music', {})
+        if not music.is_file() or not approved.get('sha256'):
+            raise RuntimeError('The approved music file and its prior checksum are required.')
+        if hashlib.sha256(music.read_bytes()).hexdigest() != approved['sha256']:
+            raise RuntimeError('The approved music checksum does not match; no reencoding performed.')
+        return {**approved, **inspect(music)}
+    music.parent.mkdir(parents=True, exist_ok=True)
+    source_music = ROOT / 'audio-auditions' / 'en-v1' / 'forest_clockwork_loop.wav'
+    assert source_music.exists(), 'The approved original music source is missing.'
+    # Linear gain rather than a time-varying normalizer preserves the periodic seam.
+    command(['ffmpeg', '-y', '-v', 'error', '-i', str(source_music), '-af', 'volume=0.8', '-ar', '48000', '-ac', '2', '-codec:a', 'libvorbis', '-q:a', '5', str(music)])
+    return {'file': 'audio/music/forest_loop.ogg', 'source': 'audio-auditions/en-v1/forest_clockwork_loop.wav', 'method': '本機原創編排合成音色，核可試聽版循環素材', **inspect(music)}
+
+async def main(keep_music=False):
     data = catalog()
     lines, profiles = data['lines'], data['profiles']
     ids = [line['id'] for line in lines]
@@ -52,6 +74,7 @@ async def main():
     assert all(p['voice'] in available for p in profiles.values()), 'An approved voice is unavailable; no substitutions made.'
     prior_file = OUTPUT / 'manifest.json'
     prior = json.loads(prior_file.read_text(encoding='utf-8')) if prior_file.exists() else {'clips': []}
+    preserved_music = prepare_music(prior, keep_music=True) if keep_music else None
     prior_by_id = {row['id']: row for row in prior['clips']}
     semaphore = asyncio.Semaphore(3)
     rows = []
@@ -98,24 +121,23 @@ async def main():
     by_id = {row['id']: row for row in rows}
     assert set(by_id) == set(ids)
     rows = [by_id[line_id] for line_id in ids]
-    music = OUTPUT / 'music' / 'forest_loop.ogg'
-    music.parent.mkdir(parents=True, exist_ok=True)
-    source_music = ROOT / 'audio-auditions' / 'en-v1' / 'forest_clockwork_loop.wav'
-    assert source_music.exists(), 'The approved original music source is missing.'
-    # Linear gain rather than a time-varying normalizer preserves the periodic seam.
-    command(['ffmpeg', '-y', '-v', 'error', '-i', str(source_music), '-af', 'volume=0.8', '-ar', '48000', '-ac', '2', '-codec:a', 'libvorbis', '-q:a', '5', str(music)])
-    music_qa = inspect(music)
-    manifest = {'language': 'en-GB', 'subtitle_language': 'zh-TW', 'approval': {'sylva': 'A', 'master': 'A', 'music': 'approved audition'}, 'profiles': profiles, 'count': len(rows), 'clips': rows, 'music': {'file': 'audio/music/forest_loop.ogg', 'source': 'audio-auditions/en-v1/forest_clockwork_loop.wav', 'method': '本機原創編排合成音色，核可試聽版循環素材', **music_qa}, 'verification': '逐檔完整解碼、格式與時長檢查；不代表真人聽感或真人攝影機測試。'}
+    music_record = preserved_music or prepare_music(prior)
+    voice_locales = {speaker: '-'.join(profile['voice'].split('-')[:2]) for speaker, profile in profiles.items()}
+    locales = set(voice_locales.values())
+    manifest = {'language': next(iter(locales)) if len(locales) == 1 else 'en', 'voice_locales': voice_locales, 'subtitle_language': 'zh-TW', 'approval': {'sylva': 'A (English audition v2)', 'master': 'A', 'music': 'approved audition'}, 'profiles': profiles, 'count': len(rows), 'clips': rows, 'music': music_record, 'verification': '逐檔完整解碼、格式與時長檢查；不代表真人聽感或真人攝影機測試。'}
     prior_file.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     docs = ROOT / 'docs'
     docs.mkdir(exist_ok=True)
-    report = ['# 英文配音正式台詞總表', '', '核可聲線：SYLVA A（Sonia／英式女聲，-8%）；師父 A（Ryan／英式男聲，-10%、-4Hz）。', '中文保留原遊戲文案。配音依 mazeGraph.js 實際玩法，不使用舊 stages.js。', '非角色敘事改由 SYLVA 觀察口吻朗讀；結局場景描寫保留文字，只錄兩位角色的對白。', '信件／日記提供選擇朗讀，不與寶箱導引同時自動播放。', '', f'## 配音檔案：{len(rows)} 段', '', '| ID | 角色 | 觸發情境 | 秒數 |', '| --- | --- | --- | --- |']
+    profile_note = '核可聲線：' + '；'.join(f"{profile['label']}（`{profile['voice']}`，語速 `{profile['rate']}`、音高 `{profile['pitch']}`）" for profile in profiles.values()) + '。'
+    report = ['# 英文配音正式台詞總表', '', profile_note, '中文保留原遊戲文案。配音依 mazeGraph.js 實際玩法，不使用舊 stages.js。', '非角色敘事改由 SYLVA 觀察口吻朗讀；結局場景描寫保留文字，只錄兩位角色的對白。', '信件／日記提供選擇朗讀，不與寶箱導引同時自動播放。', '', f'## 配音檔案：{len(rows)} 段', '', '| ID | 角色 | 觸發情境 | 秒數 |', '| --- | --- | --- | --- |']
     for row in rows:
         report.append(f"| `{row['id']}` | {profiles[row['speaker']]['label']} | {row['trigger']} | {row['duration']} |")
     for row in rows:
         report.extend(['', f"## {row['id']}", '', row['en'], '', row['zh']])
     (docs / 'audio-script.zh-TW.md').write_text('\n'.join(report), encoding='utf-8')
-    print(json.dumps({'voice_count': len(rows), 'duration_total': round(sum(r['duration'] for r in rows), 2), 'music': music_qa, 'output': str(OUTPUT)}, ensure_ascii=True, indent=2), flush=True)
+    print(json.dumps({'voice_count': len(rows), 'duration_total': round(sum(r['duration'] for r in rows), 2), 'music': music_record, 'music_preserved': keep_music, 'output': str(OUTPUT)}, ensure_ascii=True, indent=2), flush=True)
 
 if __name__ == '__main__':
-    asyncio.run(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--keep-music', action='store_true', help='Verify and retain the previously approved OGG bytes without reencoding.')
+    asyncio.run(main(keep_music=parser.parse_args().keep_music))

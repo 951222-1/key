@@ -9,30 +9,30 @@
       "name": "mouse_tutorial_voice",
       "details": {
         "id": "tutorial_walk_mouse",
-        "time": 0.072208,
-        "source": "http://127.0.0.1:5189/audio/voice/tutorial_walk_mouse.mp3",
+        "time": 0.03596,
+        "source": "http://127.0.0.1:5192/audio/voice/tutorial_walk_mouse.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "tutorial_walk_mouse",
         "musicPlaying": true,
-        "musicVolume": 0.2649404081632653
+        "musicVolume": 0.28014759183673466
       }
     },
     {
       "name": "tutorial_pinch_voice",
       "details": {
         "id": "tutorial_pinch_mouse",
-        "time": 0.036905,
-        "source": "http://127.0.0.1:5189/audio/voice/tutorial_pinch_mouse.mp3",
+        "time": 0.058405,
+        "source": "http://127.0.0.1:5192/audio/voice/tutorial_pinch_mouse.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "tutorial_pinch_mouse",
         "musicPlaying": true,
-        "musicVolume": 0.24
+        "musicVolume": 0.24275785889212828
       }
     },
     {
       "name": "tutorial_fist_voice",
       "details": {
         "id": "tutorial_fist_mouse",
-        "time": 0.176147,
-        "source": "http://127.0.0.1:5189/audio/voice/tutorial_fist_mouse.mp3",
+        "time": 0.213021,
+        "source": "http://127.0.0.1:5192/audio/voice/tutorial_fist_mouse.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "tutorial_fist_mouse",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -42,8 +42,8 @@
       "name": "tutorial_turn_voice",
       "details": {
         "id": "tutorial_turn_mouse",
-        "time": 0.151172,
-        "source": "http://127.0.0.1:5189/audio/voice/tutorial_turn_mouse.mp3",
+        "time": 0.151783,
+        "source": "http://127.0.0.1:5192/audio/voice/tutorial_turn_mouse.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "tutorial_turn_mouse",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -53,8 +53,8 @@
       "name": "tutorial_ready_voice",
       "details": {
         "id": "tutorial_ready",
-        "time": 0.048867,
-        "source": "http://127.0.0.1:5189/audio/voice/tutorial_ready.mp3",
+        "time": 0.066502,
+        "source": "http://127.0.0.1:5192/audio/voice/tutorial_ready.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "tutorial_ready",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -64,8 +64,8 @@
       "name": "opening_voice",
       "details": {
         "id": "enter_start",
-        "time": 0.121758,
-        "source": "http://127.0.0.1:5189/audio/voice/enter_start.mp3",
+        "time": 0.099745,
+        "source": "http://127.0.0.1:5192/audio/voice/enter_start.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "enter_start",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -87,8 +87,8 @@
       "name": "replay",
       "details": {
         "id": "enter_start",
-        "time": 0.113925,
-        "source": "http://127.0.0.1:5189/audio/voice/enter_start.mp3",
+        "time": 0.111357,
+        "source": "http://127.0.0.1:5192/audio/voice/enter_start.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "enter_start",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -98,8 +98,8 @@
       "name": "stage_entry",
       "details": {
         "id": "enter_t5",
-        "time": 0.121016,
-        "source": "http://127.0.0.1:5189/audio/voice/enter_t5.mp3",
+        "time": 0.118471,
+        "source": "http://127.0.0.1:5192/audio/voice/enter_t5.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "enter_t5",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -109,8 +109,8 @@
       "name": "stage_clear",
       "details": {
         "id": "clear_t5",
-        "time": 0.077377,
-        "source": "http://127.0.0.1:5189/audio/voice/clear_t5.mp3",
+        "time": 0.089729,
+        "source": "http://127.0.0.1:5192/audio/voice/clear_t5.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "clear_t5",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -120,8 +120,8 @@
       "name": "master_proverb_queue",
       "details": {
         "id": "proverb_t5",
-        "time": 0.066255,
-        "source": "http://127.0.0.1:5189/audio/voice/proverb_t5.mp3",
+        "time": 0.057134,
+        "source": "http://127.0.0.1:5192/audio/voice/proverb_t5.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "proverb_t5",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -131,8 +131,8 @@
       "name": "replayed_stage_caption_visible",
       "details": {
         "id": "enter_t5",
-        "time": 0.111912,
-        "source": "http://127.0.0.1:5189/audio/voice/enter_t5.mp3",
+        "time": 0.023858,
+        "source": "http://127.0.0.1:5192/audio/voice/enter_t5.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "enter_t5",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -142,8 +142,8 @@
       "name": "chest_clear",
       "details": {
         "id": "clear_c0",
-        "time": 0.118144,
-        "source": "http://127.0.0.1:5189/audio/voice/clear_c0.mp3",
+        "time": 0.069524,
+        "source": "http://127.0.0.1:5192/audio/voice/clear_c0.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "clear_c0",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -153,8 +153,8 @@
       "name": "archive_master_reading",
       "details": {
         "id": "lore_master_letter_1",
-        "time": 0.104064,
-        "source": "http://127.0.0.1:5189/audio/voice/lore_master_letter_1.mp3",
+        "time": 0.113829,
+        "source": "http://127.0.0.1:5192/audio/voice/lore_master_letter_1.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "lore_master_letter_1",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -173,8 +173,8 @@
       "name": "archive_replay",
       "details": {
         "id": "lore_master_letter_1",
-        "time": 0.112592,
-        "source": "http://127.0.0.1:5189/audio/voice/lore_master_letter_1.mp3",
+        "time": 0.110847,
+        "source": "http://127.0.0.1:5192/audio/voice/lore_master_letter_1.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "lore_master_letter_1",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -188,8 +188,8 @@
       "name": "watch_tuning",
       "details": {
         "id": "tune_watch",
-        "time": 0.075708,
-        "source": "http://127.0.0.1:5189/audio/voice/tune_watch.mp3",
+        "time": 0.091908,
+        "source": "http://127.0.0.1:5192/audio/voice/tune_watch.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "tune_watch",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -199,8 +199,8 @@
       "name": "no_watch_tuning",
       "details": {
         "id": "tune_no_watch",
-        "time": 0.079715,
-        "source": "http://127.0.0.1:5189/audio/voice/tune_no_watch.mp3",
+        "time": 0.095474,
+        "source": "http://127.0.0.1:5192/audio/voice/tune_no_watch.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "tune_no_watch",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -210,8 +210,8 @@
       "name": "ending_A_sylva",
       "details": {
         "id": "ending_a_sylva",
-        "time": 0.10557,
-        "source": "http://127.0.0.1:5189/audio/voice/ending_a_sylva.mp3",
+        "time": 0.120037,
+        "source": "http://127.0.0.1:5192/audio/voice/ending_a_sylva.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "ending_a_sylva",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -221,8 +221,8 @@
       "name": "ending_A_master",
       "details": {
         "id": "ending_a_master",
-        "time": 0.073629,
-        "source": "http://127.0.0.1:5189/audio/voice/ending_a_master.mp3",
+        "time": 0.06816,
+        "source": "http://127.0.0.1:5192/audio/voice/ending_a_master.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "ending_a_master",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -232,8 +232,8 @@
       "name": "ending_B_sylva",
       "details": {
         "id": "ending_b_sylva",
-        "time": 0.020311,
-        "source": "http://127.0.0.1:5189/audio/voice/ending_b_sylva.mp3",
+        "time": 0.113168,
+        "source": "http://127.0.0.1:5192/audio/voice/ending_b_sylva.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "ending_b_sylva",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -243,8 +243,8 @@
       "name": "ending_B_master",
       "details": {
         "id": "ending_b_master",
-        "time": 0.069714,
-        "source": "http://127.0.0.1:5189/audio/voice/ending_b_master.mp3",
+        "time": 0.058399,
+        "source": "http://127.0.0.1:5192/audio/voice/ending_b_master.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "ending_b_master",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -254,8 +254,8 @@
       "name": "ending_C_sylva",
       "details": {
         "id": "ending_c_sylva",
-        "time": 0.115952,
-        "source": "http://127.0.0.1:5189/audio/voice/ending_c_sylva.mp3",
+        "time": 0.120634,
+        "source": "http://127.0.0.1:5192/audio/voice/ending_c_sylva.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "ending_c_sylva",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -265,8 +265,8 @@
       "name": "ending_C_master",
       "details": {
         "id": "ending_c_master",
-        "time": 0.022777,
-        "source": "http://127.0.0.1:5189/audio/voice/ending_c_master.mp3",
+        "time": 0.06607,
+        "source": "http://127.0.0.1:5192/audio/voice/ending_c_master.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "ending_c_master",
         "musicPlaying": true,
         "musicVolume": 0.24
@@ -276,8 +276,8 @@
       "name": "missing_clip_fallback",
       "details": {
         "id": "enter_t2",
-        "time": 0.114946,
-        "source": "http://127.0.0.1:5189/audio/voice/enter_t2.mp3",
+        "time": 0.027793,
+        "source": "http://127.0.0.1:5192/audio/voice/enter_t2.mp3?v=en-US-AvaNeural%3A%2B0%25%3A%2B0Hz%7Cen-GB-RyanNeural%3A-10%25%3A-4Hz",
         "caption": "enter_t2",
         "musicPlaying": true,
         "musicVolume": 0.24

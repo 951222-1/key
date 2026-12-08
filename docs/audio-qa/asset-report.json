@@ -2,1040 +2,1040 @@
   "voice_count": 85,
   "music_count": 1,
   "base_paths_tested": [
-    "http://127.0.0.1:5174/",
-    "http://127.0.0.1:5187/key/"
+    "http://127.0.0.1:5192/",
+    "http://127.0.0.1:5193/key/"
   ],
   "verified_http_assets": 172,
   "all_dist_bytes_identical": true,
   "results": [
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_start.mp3",
-      "bytes": 152108,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_start.mp3",
+      "bytes": 129068,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_t1.mp3",
-      "bytes": 133292,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_t1.mp3",
+      "bytes": 124076,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_t1.mp3",
-      "bytes": 130604,
+      "url": "http://127.0.0.1:5192/audio/voice/clear_t1.mp3",
+      "bytes": 116396,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/proverb_t1.mp3",
+      "url": "http://127.0.0.1:5192/audio/voice/proverb_t1.mp3",
       "bytes": 122924,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_t2.mp3",
-      "bytes": 112172,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_t2.mp3",
+      "bytes": 102188,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_t2.mp3",
-      "bytes": 122540,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/proverb_t2.mp3",
-      "bytes": 120620,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_t3.mp3",
-      "bytes": 128300,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_t3.mp3",
-      "bytes": 95660,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/proverb_t3.mp3",
-      "bytes": 121004,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_t4.mp3",
-      "bytes": 108332,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_t4.mp3",
-      "bytes": 89132,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/proverb_t4.mp3",
-      "bytes": 115628,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_t5.mp3",
-      "bytes": 112172,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_t5.mp3",
+      "url": "http://127.0.0.1:5192/audio/voice/clear_t2.mp3",
       "bytes": 102572,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/proverb_t5.mp3",
+      "url": "http://127.0.0.1:5192/audio/voice/proverb_t2.mp3",
+      "bytes": 120620,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/enter_t3.mp3",
+      "bytes": 114476,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/clear_t3.mp3",
+      "bytes": 80300,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/proverb_t3.mp3",
+      "bytes": 121004,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/enter_t4.mp3",
+      "bytes": 94508,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/clear_t4.mp3",
+      "bytes": 77228,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/proverb_t4.mp3",
+      "bytes": 115628,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/enter_t5.mp3",
+      "bytes": 93740,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/clear_t5.mp3",
+      "bytes": 87212,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/proverb_t5.mp3",
       "bytes": 100268,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_t6.mp3",
-      "bytes": 139052,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_t6.mp3",
+      "bytes": 124076,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_t6.mp3",
-      "bytes": 114092,
+      "url": "http://127.0.0.1:5192/audio/voice/clear_t6.mp3",
+      "bytes": 102188,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/proverb_t6.mp3",
+      "url": "http://127.0.0.1:5192/audio/voice/proverb_t6.mp3",
       "bytes": 121772,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_t7.mp3",
-      "bytes": 162092,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_t7.mp3",
+      "bytes": 136364,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_t7.mp3",
-      "bytes": 111404,
+      "url": "http://127.0.0.1:5192/audio/voice/clear_t7.mp3",
+      "bytes": 95660,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/proverb_t7.mp3",
+      "url": "http://127.0.0.1:5192/audio/voice/proverb_t7.mp3",
       "bytes": 130988,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_t8.mp3",
-      "bytes": 144044,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_t8.mp3",
+      "bytes": 125996,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_t8.mp3",
-      "bytes": 112940,
+      "url": "http://127.0.0.1:5192/audio/voice/clear_t8.mp3",
+      "bytes": 98732,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/proverb_t8.mp3",
+      "url": "http://127.0.0.1:5192/audio/voice/proverb_t8.mp3",
       "bytes": 112172,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_t9.mp3",
-      "bytes": 173996,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_t9.mp3",
+      "bytes": 147884,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_t9.mp3",
-      "bytes": 123692,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/proverb_t9.mp3",
-      "bytes": 101036,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_c0.mp3",
-      "bytes": 114860,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_c0.mp3",
-      "bytes": 251564,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_j1.mp3",
-      "bytes": 261548,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_c1.mp3",
+      "url": "http://127.0.0.1:5192/audio/voice/clear_t9.mp3",
       "bytes": 104492,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_c1.mp3",
-      "bytes": 278444,
+      "url": "http://127.0.0.1:5192/audio/voice/proverb_t9.mp3",
+      "bytes": 101036,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_b1.mp3",
+      "url": "http://127.0.0.1:5192/audio/voice/enter_c0.mp3",
+      "bytes": 90668,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/clear_c0.mp3",
+      "bytes": 203180,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/enter_j1.mp3",
+      "bytes": 225452,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/enter_c1.mp3",
+      "bytes": 99884,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/clear_c1.mp3",
+      "bytes": 240428,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/enter_b1.mp3",
+      "bytes": 105644,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/clear_b1.mp3",
       "bytes": 121388,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_b1.mp3",
-      "bytes": 137516,
+      "url": "http://127.0.0.1:5192/audio/voice/missing_b1.mp3",
+      "bytes": 139436,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/missing_b1.mp3",
-      "bytes": 169772,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_j2.mp3",
+      "bytes": 119084,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_j2.mp3",
-      "bytes": 141356,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_c2.mp3",
+      "bytes": 107180,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_c2.mp3",
-      "bytes": 126380,
+      "url": "http://127.0.0.1:5192/audio/voice/clear_c2.mp3",
+      "bytes": 226220,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_c2.mp3",
-      "bytes": 265772,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_r1.mp3",
+      "bytes": 87212,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_r1.mp3",
-      "bytes": 104492,
+      "url": "http://127.0.0.1:5192/audio/voice/clear_r1.mp3",
+      "bytes": 137132,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_r1.mp3",
-      "bytes": 162476,
+      "url": "http://127.0.0.1:5192/audio/voice/missing_r1.mp3",
+      "bytes": 232748,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/missing_r1.mp3",
-      "bytes": 260396,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_j3.mp3",
+      "bytes": 167468,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_j3.mp3",
-      "bytes": 190124,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_c3.mp3",
+      "bytes": 99884,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_c3.mp3",
-      "bytes": 118316,
+      "url": "http://127.0.0.1:5192/audio/voice/clear_c3.mp3",
+      "bytes": 236588,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_c3.mp3",
-      "bytes": 277292,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_j4.mp3",
+      "bytes": 103340,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_j4.mp3",
-      "bytes": 129452,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_c4.mp3",
+      "bytes": 77996,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_c4.mp3",
-      "bytes": 86444,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_c4.mp3",
-      "bytes": 165548,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_b2.mp3",
-      "bytes": 127148,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_b2.mp3",
-      "bytes": 130220,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/missing_b2.mp3",
-      "bytes": 160172,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_j5.mp3",
-      "bytes": 163244,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_c5.mp3",
-      "bytes": 145580,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_c5.mp3",
-      "bytes": 202412,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_j6.mp3",
-      "bytes": 130988,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_c6.mp3",
-      "bytes": 119852,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/clear_c6.mp3",
-      "bytes": 169004,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/enter_b3.mp3",
-      "bytes": 228908,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/missing_b3.mp3",
-      "bytes": 187820,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/lore_master_letter_1.mp3",
-      "bytes": 562988,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/lore_diary_1.mp3",
-      "bytes": 534572,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/lore_diary_2.mp3",
-      "bytes": 485420,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/lore_old_watch.mp3",
-      "bytes": 574892,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/lore_diary_3.mp3",
-      "bytes": 767660,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/ending_a_sylva.mp3",
-      "bytes": 165548,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/ending_a_master.mp3",
-      "bytes": 139820,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/ending_b_sylva.mp3",
-      "bytes": 153260,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/ending_b_master.mp3",
-      "bytes": 168236,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/ending_c_sylva.mp3",
-      "bytes": 195116,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/ending_c_master.mp3",
-      "bytes": 158252,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/chatter_idle_junction.mp3",
-      "bytes": 139052,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/chatter_lockpick_fail.mp3",
-      "bytes": 124460,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/chatter_flare.mp3",
-      "bytes": 91436,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/chatter_turn_back.mp3",
-      "bytes": 101036,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/tutorial_walk_camera.mp3",
-      "bytes": 193964,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/tutorial_walk_mouse.mp3",
-      "bytes": 156332,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5174/audio/voice/tutorial_pinch_camera.mp3",
+      "url": "http://127.0.0.1:5192/audio/voice/clear_c4.mp3",
       "bytes": 150188,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/tutorial_pinch_mouse.mp3",
-      "bytes": 115244,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_b2.mp3",
+      "bytes": 108716,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/tutorial_fist_camera.mp3",
-      "bytes": 174764,
+      "url": "http://127.0.0.1:5192/audio/voice/clear_b2.mp3",
+      "bytes": 114476,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/tutorial_fist_mouse.mp3",
-      "bytes": 117164,
+      "url": "http://127.0.0.1:5192/audio/voice/missing_b2.mp3",
+      "bytes": 149804,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/tutorial_turn_camera.mp3",
-      "bytes": 187436,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_j5.mp3",
+      "bytes": 140972,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/tutorial_turn_mouse.mp3",
-      "bytes": 174764,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_c5.mp3",
+      "bytes": 120236,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/tutorial_ready.mp3",
-      "bytes": 189356,
+      "url": "http://127.0.0.1:5192/audio/voice/clear_c5.mp3",
+      "bytes": 177068,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/tune_no_watch.mp3",
-      "bytes": 177836,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_j6.mp3",
+      "bytes": 118316,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/voice/tune_watch.mp3",
-      "bytes": 185516,
+      "url": "http://127.0.0.1:5192/audio/voice/enter_c6.mp3",
+      "bytes": 104492,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5174/audio/music/forest_loop.ogg",
+      "url": "http://127.0.0.1:5192/audio/voice/clear_c6.mp3",
+      "bytes": 144812,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/enter_b3.mp3",
+      "bytes": 206636,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/missing_b3.mp3",
+      "bytes": 175148,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/lore_master_letter_1.mp3",
+      "bytes": 562988,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/lore_diary_1.mp3",
+      "bytes": 534572,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/lore_diary_2.mp3",
+      "bytes": 485420,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/lore_old_watch.mp3",
+      "bytes": 574892,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/lore_diary_3.mp3",
+      "bytes": 767660,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/ending_a_sylva.mp3",
+      "bytes": 143276,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/ending_a_master.mp3",
+      "bytes": 139820,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/ending_b_sylva.mp3",
+      "bytes": 137900,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/ending_b_master.mp3",
+      "bytes": 168236,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/ending_c_sylva.mp3",
+      "bytes": 172076,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/ending_c_master.mp3",
+      "bytes": 158252,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/chatter_idle_junction.mp3",
+      "bytes": 114860,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/chatter_lockpick_fail.mp3",
+      "bytes": 107948,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/chatter_flare.mp3",
+      "bytes": 80684,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/chatter_turn_back.mp3",
+      "bytes": 86828,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/tutorial_walk_camera.mp3",
+      "bytes": 155948,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/tutorial_walk_mouse.mp3",
+      "bytes": 121388,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/tutorial_pinch_camera.mp3",
+      "bytes": 146348,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/tutorial_pinch_mouse.mp3",
+      "bytes": 97196,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/tutorial_fist_camera.mp3",
+      "bytes": 153644,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/tutorial_fist_mouse.mp3",
+      "bytes": 105644,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/tutorial_turn_camera.mp3",
+      "bytes": 163244,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/tutorial_turn_mouse.mp3",
+      "bytes": 165932,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/tutorial_ready.mp3",
+      "bytes": 167468,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/tune_no_watch.mp3",
+      "bytes": 153644,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/voice/tune_watch.mp3",
+      "bytes": 160172,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5192/audio/music/forest_loop.ogg",
       "bytes": 261021,
       "content_type": "audio/ogg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_start.mp3",
-      "bytes": 152108,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_start.mp3",
+      "bytes": 129068,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_t1.mp3",
-      "bytes": 133292,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_t1.mp3",
+      "bytes": 124076,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_t1.mp3",
-      "bytes": 130604,
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_t1.mp3",
+      "bytes": 116396,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/proverb_t1.mp3",
+      "url": "http://127.0.0.1:5193/key/audio/voice/proverb_t1.mp3",
       "bytes": 122924,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_t2.mp3",
-      "bytes": 112172,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_t2.mp3",
+      "bytes": 102188,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_t2.mp3",
-      "bytes": 122540,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/proverb_t2.mp3",
-      "bytes": 120620,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_t3.mp3",
-      "bytes": 128300,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_t3.mp3",
-      "bytes": 95660,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/proverb_t3.mp3",
-      "bytes": 121004,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_t4.mp3",
-      "bytes": 108332,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_t4.mp3",
-      "bytes": 89132,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/proverb_t4.mp3",
-      "bytes": 115628,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_t5.mp3",
-      "bytes": 112172,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_t5.mp3",
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_t2.mp3",
       "bytes": 102572,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/proverb_t5.mp3",
+      "url": "http://127.0.0.1:5193/key/audio/voice/proverb_t2.mp3",
+      "bytes": 120620,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_t3.mp3",
+      "bytes": 114476,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_t3.mp3",
+      "bytes": 80300,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/proverb_t3.mp3",
+      "bytes": 121004,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_t4.mp3",
+      "bytes": 94508,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_t4.mp3",
+      "bytes": 77228,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/proverb_t4.mp3",
+      "bytes": 115628,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_t5.mp3",
+      "bytes": 93740,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_t5.mp3",
+      "bytes": 87212,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/proverb_t5.mp3",
       "bytes": 100268,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_t6.mp3",
-      "bytes": 139052,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_t6.mp3",
+      "bytes": 124076,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_t6.mp3",
-      "bytes": 114092,
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_t6.mp3",
+      "bytes": 102188,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/proverb_t6.mp3",
+      "url": "http://127.0.0.1:5193/key/audio/voice/proverb_t6.mp3",
       "bytes": 121772,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_t7.mp3",
-      "bytes": 162092,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_t7.mp3",
+      "bytes": 136364,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_t7.mp3",
-      "bytes": 111404,
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_t7.mp3",
+      "bytes": 95660,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/proverb_t7.mp3",
+      "url": "http://127.0.0.1:5193/key/audio/voice/proverb_t7.mp3",
       "bytes": 130988,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_t8.mp3",
-      "bytes": 144044,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_t8.mp3",
+      "bytes": 125996,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_t8.mp3",
-      "bytes": 112940,
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_t8.mp3",
+      "bytes": 98732,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/proverb_t8.mp3",
+      "url": "http://127.0.0.1:5193/key/audio/voice/proverb_t8.mp3",
       "bytes": 112172,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_t9.mp3",
-      "bytes": 173996,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_t9.mp3",
+      "bytes": 147884,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_t9.mp3",
-      "bytes": 123692,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/proverb_t9.mp3",
-      "bytes": 101036,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_c0.mp3",
-      "bytes": 114860,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_c0.mp3",
-      "bytes": 251564,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_j1.mp3",
-      "bytes": 261548,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_c1.mp3",
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_t9.mp3",
       "bytes": 104492,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_c1.mp3",
-      "bytes": 278444,
+      "url": "http://127.0.0.1:5193/key/audio/voice/proverb_t9.mp3",
+      "bytes": 101036,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_b1.mp3",
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_c0.mp3",
+      "bytes": 90668,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_c0.mp3",
+      "bytes": 203180,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_j1.mp3",
+      "bytes": 225452,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_c1.mp3",
+      "bytes": 99884,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_c1.mp3",
+      "bytes": 240428,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_b1.mp3",
+      "bytes": 105644,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_b1.mp3",
       "bytes": 121388,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_b1.mp3",
-      "bytes": 137516,
+      "url": "http://127.0.0.1:5193/key/audio/voice/missing_b1.mp3",
+      "bytes": 139436,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/missing_b1.mp3",
-      "bytes": 169772,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_j2.mp3",
+      "bytes": 119084,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_j2.mp3",
-      "bytes": 141356,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_c2.mp3",
+      "bytes": 107180,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_c2.mp3",
-      "bytes": 126380,
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_c2.mp3",
+      "bytes": 226220,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_c2.mp3",
-      "bytes": 265772,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_r1.mp3",
+      "bytes": 87212,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_r1.mp3",
-      "bytes": 104492,
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_r1.mp3",
+      "bytes": 137132,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_r1.mp3",
-      "bytes": 162476,
+      "url": "http://127.0.0.1:5193/key/audio/voice/missing_r1.mp3",
+      "bytes": 232748,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/missing_r1.mp3",
-      "bytes": 260396,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_j3.mp3",
+      "bytes": 167468,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_j3.mp3",
-      "bytes": 190124,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_c3.mp3",
+      "bytes": 99884,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_c3.mp3",
-      "bytes": 118316,
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_c3.mp3",
+      "bytes": 236588,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_c3.mp3",
-      "bytes": 277292,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_j4.mp3",
+      "bytes": 103340,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_j4.mp3",
-      "bytes": 129452,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_c4.mp3",
+      "bytes": 77996,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_c4.mp3",
-      "bytes": 86444,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_c4.mp3",
-      "bytes": 165548,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_b2.mp3",
-      "bytes": 127148,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_b2.mp3",
-      "bytes": 130220,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/missing_b2.mp3",
-      "bytes": 160172,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_j5.mp3",
-      "bytes": 163244,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_c5.mp3",
-      "bytes": 145580,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_c5.mp3",
-      "bytes": 202412,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_j6.mp3",
-      "bytes": 130988,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_c6.mp3",
-      "bytes": 119852,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/clear_c6.mp3",
-      "bytes": 169004,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/enter_b3.mp3",
-      "bytes": 228908,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/missing_b3.mp3",
-      "bytes": 187820,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/lore_master_letter_1.mp3",
-      "bytes": 562988,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/lore_diary_1.mp3",
-      "bytes": 534572,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/lore_diary_2.mp3",
-      "bytes": 485420,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/lore_old_watch.mp3",
-      "bytes": 574892,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/lore_diary_3.mp3",
-      "bytes": 767660,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/ending_a_sylva.mp3",
-      "bytes": 165548,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/ending_a_master.mp3",
-      "bytes": 139820,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/ending_b_sylva.mp3",
-      "bytes": 153260,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/ending_b_master.mp3",
-      "bytes": 168236,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/ending_c_sylva.mp3",
-      "bytes": 195116,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/ending_c_master.mp3",
-      "bytes": 158252,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/chatter_idle_junction.mp3",
-      "bytes": 139052,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/chatter_lockpick_fail.mp3",
-      "bytes": 124460,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/chatter_flare.mp3",
-      "bytes": 91436,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/chatter_turn_back.mp3",
-      "bytes": 101036,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/tutorial_walk_camera.mp3",
-      "bytes": 193964,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/tutorial_walk_mouse.mp3",
-      "bytes": 156332,
-      "content_type": "audio/mpeg",
-      "sha256_matches": true
-    },
-    {
-      "url": "http://127.0.0.1:5187/key/audio/voice/tutorial_pinch_camera.mp3",
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_c4.mp3",
       "bytes": 150188,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/tutorial_pinch_mouse.mp3",
-      "bytes": 115244,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_b2.mp3",
+      "bytes": 108716,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/tutorial_fist_camera.mp3",
-      "bytes": 174764,
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_b2.mp3",
+      "bytes": 114476,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/tutorial_fist_mouse.mp3",
-      "bytes": 117164,
+      "url": "http://127.0.0.1:5193/key/audio/voice/missing_b2.mp3",
+      "bytes": 149804,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/tutorial_turn_camera.mp3",
-      "bytes": 187436,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_j5.mp3",
+      "bytes": 140972,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/tutorial_turn_mouse.mp3",
-      "bytes": 174764,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_c5.mp3",
+      "bytes": 120236,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/tutorial_ready.mp3",
-      "bytes": 189356,
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_c5.mp3",
+      "bytes": 177068,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/tune_no_watch.mp3",
-      "bytes": 177836,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_j6.mp3",
+      "bytes": 118316,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/voice/tune_watch.mp3",
-      "bytes": 185516,
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_c6.mp3",
+      "bytes": 104492,
       "content_type": "audio/mpeg",
       "sha256_matches": true
     },
     {
-      "url": "http://127.0.0.1:5187/key/audio/music/forest_loop.ogg",
+      "url": "http://127.0.0.1:5193/key/audio/voice/clear_c6.mp3",
+      "bytes": 144812,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/enter_b3.mp3",
+      "bytes": 206636,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/missing_b3.mp3",
+      "bytes": 175148,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/lore_master_letter_1.mp3",
+      "bytes": 562988,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/lore_diary_1.mp3",
+      "bytes": 534572,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/lore_diary_2.mp3",
+      "bytes": 485420,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/lore_old_watch.mp3",
+      "bytes": 574892,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/lore_diary_3.mp3",
+      "bytes": 767660,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/ending_a_sylva.mp3",
+      "bytes": 143276,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/ending_a_master.mp3",
+      "bytes": 139820,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/ending_b_sylva.mp3",
+      "bytes": 137900,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/ending_b_master.mp3",
+      "bytes": 168236,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/ending_c_sylva.mp3",
+      "bytes": 172076,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/ending_c_master.mp3",
+      "bytes": 158252,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/chatter_idle_junction.mp3",
+      "bytes": 114860,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/chatter_lockpick_fail.mp3",
+      "bytes": 107948,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/chatter_flare.mp3",
+      "bytes": 80684,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/chatter_turn_back.mp3",
+      "bytes": 86828,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/tutorial_walk_camera.mp3",
+      "bytes": 155948,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/tutorial_walk_mouse.mp3",
+      "bytes": 121388,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/tutorial_pinch_camera.mp3",
+      "bytes": 146348,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/tutorial_pinch_mouse.mp3",
+      "bytes": 97196,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/tutorial_fist_camera.mp3",
+      "bytes": 153644,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/tutorial_fist_mouse.mp3",
+      "bytes": 105644,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/tutorial_turn_camera.mp3",
+      "bytes": 163244,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/tutorial_turn_mouse.mp3",
+      "bytes": 165932,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/tutorial_ready.mp3",
+      "bytes": 167468,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/tune_no_watch.mp3",
+      "bytes": 153644,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/voice/tune_watch.mp3",
+      "bytes": 160172,
+      "content_type": "audio/mpeg",
+      "sha256_matches": true
+    },
+    {
+      "url": "http://127.0.0.1:5193/key/audio/music/forest_loop.ogg",
       "bytes": 261021,
       "content_type": "audio/ogg",
       "sha256_matches": true

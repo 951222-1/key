@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import time
+from urllib.parse import parse_qs, urlsplit
 import urllib.request
 import importlib
 
@@ -16,6 +17,8 @@ websocket = importlib.import_module('websocket')
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'docs' / 'audio-qa'
 OUT.mkdir(parents=True, exist_ok=True)
+profiles = json.loads((ROOT / 'public/audio/manifest.json').read_text(encoding='utf-8'))['profiles']
+expected_cache_key = '|'.join(f"{profile['voice']}:{profile['rate']}:{profile['pitch']}" for profile in profiles.values())
 
 class CDP:
     def __init__(self, url):
@@ -102,6 +105,7 @@ def key(code, key, virtual, hold=0.05):
 def voice(expected):
     result = wait_for(f'''(()=>{{const a=qa.app.storyAudio;return a.current?.line.id==={json.dumps(expected)}&&a.current.media.currentTime>0.02&&{{id:a.current.line.id,time:a.current.media.currentTime,source:a.current.media.src,caption:document.querySelector('.voice-caption:not([hidden])')?.dataset.voiceId,musicPlaying:!a.music.paused,musicVolume:a.music.volume}}}})()''')
     assert result['caption'] == expected
+    assert parse_qs(urlsplit(result['source']).query).get('v') == [expected_cache_key], 'Voice playback did not use the approved voice revision'
     return result
 
 def finish_current(next_id):

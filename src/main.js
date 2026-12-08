@@ -290,6 +290,9 @@ const audio = new AudioSynth();
 const storyAudio = new StoryAudio({
   catalogue: VOICE_BY_ID,
   baseUrl: import.meta.env.BASE_URL,
+  cacheKey: Object.values(VOICE_PROFILES)
+    .map(({ voice, rate, pitch }) => `${voice}:${rate}:${pitch}`)
+    .join('|'),
   onSubtitle: renderVoiceCaption,
 });
 const voiceDirector = new VoiceDirector(storyAudio);

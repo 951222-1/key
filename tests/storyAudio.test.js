@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-async function setup() {
+async function setup(options = {}) {
   const { StoryAudio } = await import('../src/game/storyAudio.js');
   const media = [];
   const captions = [];
@@ -20,7 +20,7 @@ async function setup() {
     media.push(audio);
     return audio;
   };
-  const audio = new StoryAudio({ catalogue, baseUrl: '/key/', createAudio, onSubtitle: (line, state) => captions.push({ line, state }), fadeMs: 0, captionHoldMs: 0 });
+  const audio = new StoryAudio({ catalogue, baseUrl: '/key/', createAudio, onSubtitle: (line, state) => captions.push({ line, state }), fadeMs: 0, captionHoldMs: 0, ...options });
   return { audio, media, captions };
 }
 
@@ -103,6 +103,18 @@ test('a late rejection from a resumed old clip cannot fail its replacement', asy
 });
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+test('voice revisions invalidate cached speech without changing the approved music URL', async () => {
+  const { audio } = await setup({ cacheKey: 'sylva Ava v2' });
+  try {
+    await audio.unlock();
+    audio.speak('first');
+    assert.equal(audio.current.media.src, '/key/audio/voice/first.mp3?v=sylva%20Ava%20v2');
+    assert.equal(audio.music.src, '/key/audio/music/forest_loop.ogg');
+  } finally {
+    audio.dispose();
+  }
+});
 
 test('missing audio preserves its subtitle and advances instead of blocking the next line', async () => {
   const { audio, captions } = await setup();

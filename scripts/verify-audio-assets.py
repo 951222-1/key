@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import os
 from pathlib import Path
 import urllib.request
 
@@ -19,11 +20,12 @@ def check(job):
         assert response.status == 200
         body = response.read()
         mime = response.headers.get('Content-Type')
+        assert mime and mime.startswith('audio/'), row['file']
     assert hashlib.sha256(body).hexdigest() == row['sha256'], row['file']
     assert (ROOT / 'dist' / row['file']).read_bytes() == body
     return {'url': base + row['file'], 'bytes': len(body), 'content_type': mime, 'sha256_matches': True}
 
-bases = ['http://127.0.0.1:5174/', 'http://127.0.0.1:5187/key/']
+bases = json.loads(os.environ.get('SYLVA_ASSET_BASES', '["http://127.0.0.1:5174/", "http://127.0.0.1:5187/key/"]'))
 for base in bases:
     with urllib.request.urlopen(base, timeout=10) as response:
         assert response.status == 200 and b'<script' in response.read()

@@ -6,11 +6,11 @@ import { ENDINGS, ITEMS, MAZE_NODES, SYLVA_CHATTER } from '../src/game/mazeGraph
 const scriptUrl = new URL('../src/game/voiceScript.js', import.meta.url);
 const loadScript = () => import(scriptUrl.href);
 
-test('approved British voices deliver the opening line without changing its Chinese subtitle', async () => {
+test('approved Ava guide and unchanged British mentor preserve the original Chinese opening subtitle', async () => {
   assert.ok(existsSync(scriptUrl), 'The English voice catalogue must exist');
   const { VOICE_PROFILES, VOICE_LINES, VOICE_BY_ID } = await loadScript();
   assert.deepEqual(VOICE_PROFILES, {
-    sylva: { voice: 'en-GB-SoniaNeural', rate: '-8%', pitch: '+0Hz', label: 'SYLVA' },
+    sylva: { voice: 'en-US-AvaNeural', rate: '+0%', pitch: '+0Hz', label: 'SYLVA' },
     master: { voice: 'en-GB-RyanNeural', rate: '-10%', pitch: '-4Hz', label: '師父' },
   });
   assert.ok(Array.isArray(VOICE_LINES));

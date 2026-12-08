@@ -1,0 +1,433 @@
+{
+  "base_commit": "5eeb146aea0b802b66e0297c4203db1e3a76f431",
+  "approved_sylva_profile": {
+    "voice": "en-US-AvaNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "label": "SYLVA"
+  },
+  "voice_count": 85,
+  "sylva_replaced": 68,
+  "master_unchanged": 17,
+  "music_bytes_and_metadata_unchanged": true,
+  "music_sha256": "ab0465d8aac6e5de01a5286ff25a2d2545849d582326fb7fefd6d2adcce33f9d",
+  "original_english_and_chinese_preserved": true,
+  "all_manifest_checksums_match": true,
+  "loudness_measured_clips": 68,
+  "loudness_range_lufs": [
+    -17.7,
+    -17.34
+  ],
+  "highest_true_peak_dbtp": -2.4,
+  "levels": [
+    {
+      "id": "enter_start",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -4.82,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_t1",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -3.1,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_t1",
+      "integrated_lufs": -17.43,
+      "true_peak_dbtp": -4.35,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_t2",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -3.39,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_t2",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -3.89,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_t3",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -2.64,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_t3",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -5.9,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_t4",
+      "integrated_lufs": -17.43,
+      "true_peak_dbtp": -4.01,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_t4",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -4.91,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_t5",
+      "integrated_lufs": -17.43,
+      "true_peak_dbtp": -3.95,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_t5",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -3.51,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_t6",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -3.75,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_t6",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -4.14,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_t7",
+      "integrated_lufs": -17.36,
+      "true_peak_dbtp": -3.6,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_t7",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -4.7,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_t8",
+      "integrated_lufs": -17.37,
+      "true_peak_dbtp": -2.4,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_t8",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -4.4,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_t9",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -2.73,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_t9",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -5.07,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_c0",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -4.3,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_c0",
+      "integrated_lufs": -17.68,
+      "true_peak_dbtp": -2.7,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_j1",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -2.8,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_c1",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -3.47,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_c1",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -4.0,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_b1",
+      "integrated_lufs": -17.43,
+      "true_peak_dbtp": -3.12,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_b1",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -4.35,
+      "full_decode_ok": true
+    },
+    {
+      "id": "missing_b1",
+      "integrated_lufs": -17.65,
+      "true_peak_dbtp": -2.72,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_j2",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -3.05,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_c2",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -2.65,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_c2",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -3.57,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_r1",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -3.99,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_r1",
+      "integrated_lufs": -17.49,
+      "true_peak_dbtp": -3.89,
+      "full_decode_ok": true
+    },
+    {
+      "id": "missing_r1",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -2.93,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_j3",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -2.89,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_c3",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -4.93,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_c3",
+      "integrated_lufs": -17.4,
+      "true_peak_dbtp": -4.0,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_j4",
+      "integrated_lufs": -17.34,
+      "true_peak_dbtp": -3.0,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_c4",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -3.56,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_c4",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -2.8,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_b2",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -4.68,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_b2",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -3.3,
+      "full_decode_ok": true
+    },
+    {
+      "id": "missing_b2",
+      "integrated_lufs": -17.56,
+      "true_peak_dbtp": -2.61,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_j5",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -3.16,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_c5",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -4.9,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_c5",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -2.74,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_j6",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -4.09,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_c6",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -3.52,
+      "full_decode_ok": true
+    },
+    {
+      "id": "clear_c6",
+      "integrated_lufs": -17.5,
+      "true_peak_dbtp": -2.45,
+      "full_decode_ok": true
+    },
+    {
+      "id": "enter_b3",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -4.22,
+      "full_decode_ok": true
+    },
+    {
+      "id": "missing_b3",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -4.33,
+      "full_decode_ok": true
+    },
+    {
+      "id": "ending_a_sylva",
+      "integrated_lufs": -17.46,
+      "true_peak_dbtp": -4.1,
+      "full_decode_ok": true
+    },
+    {
+      "id": "ending_b_sylva",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -3.83,
+      "full_decode_ok": true
+    },
+    {
+      "id": "ending_c_sylva",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -3.85,
+      "full_decode_ok": true
+    },
+    {
+      "id": "chatter_idle_junction",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -4.36,
+      "full_decode_ok": true
+    },
+    {
+      "id": "chatter_lockpick_fail",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -3.45,
+      "full_decode_ok": true
+    },
+    {
+      "id": "chatter_flare",
+      "integrated_lufs": -17.46,
+      "true_peak_dbtp": -4.57,
+      "full_decode_ok": true
+    },
+    {
+      "id": "chatter_turn_back",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -3.62,
+      "full_decode_ok": true
+    },
+    {
+      "id": "tutorial_walk_camera",
+      "integrated_lufs": -17.7,
+      "true_peak_dbtp": -3.17,
+      "full_decode_ok": true
+    },
+    {
+      "id": "tutorial_walk_mouse",
+      "integrated_lufs": -17.37,
+      "true_peak_dbtp": -2.45,
+      "full_decode_ok": true
+    },
+    {
+      "id": "tutorial_pinch_camera",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -4.5,
+      "full_decode_ok": true
+    },
+    {
+      "id": "tutorial_pinch_mouse",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -4.47,
+      "full_decode_ok": true
+    },
+    {
+      "id": "tutorial_fist_camera",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -3.19,
+      "full_decode_ok": true
+    },
+    {
+      "id": "tutorial_fist_mouse",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -3.83,
+      "full_decode_ok": true
+    },
+    {
+      "id": "tutorial_turn_camera",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -2.65,
+      "full_decode_ok": true
+    },
+    {
+      "id": "tutorial_turn_mouse",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -2.81,
+      "full_decode_ok": true
+    },
+    {
+      "id": "tutorial_ready",
+      "integrated_lufs": -17.46,
+      "true_peak_dbtp": -3.32,
+      "full_decode_ok": true
+    },
+    {
+      "id": "tune_no_watch",
+      "integrated_lufs": -17.45,
+      "true_peak_dbtp": -3.38,
+      "full_decode_ok": true
+    },
+    {
+      "id": "tune_watch",
+      "integrated_lufs": -17.44,
+      "true_peak_dbtp": -3.56,
+      "full_decode_ok": true
+    }
+  ],
+  "boundary": "逐檔真實解碼、響度與 SHA-256 驗證，不代表真人攝影機或人耳聽感驗收。"
+}

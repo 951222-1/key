@@ -2,7 +2,7 @@ import { ENDINGS, ITEMS, MAZE_NODES, SYLVA_CHATTER } from './mazeGraph.js';
 
 // Approved original character voices, not impersonations.
 export const VOICE_PROFILES = {
-  sylva: { voice: 'en-GB-SoniaNeural', rate: '-8%', pitch: '+0Hz', label: 'SYLVA' },
+  sylva: { voice: 'en-US-AvaNeural', rate: '+0%', pitch: '+0Hz', label: 'SYLVA' },
   master: { voice: 'en-GB-RyanNeural', rate: '-10%', pitch: '-4Hz', label: '師父' },
 };
 

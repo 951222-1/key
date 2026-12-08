@@ -45,4 +45,5 @@ test('game wires story voices to semantic transitions instead of every HUD refre
   assert.ok(main.includes('storyAudio.setMuted(audio.muted)'));
   assert.ok(main.includes('audio.setMuted('));
   assert.ok(main.includes('baseUrl: import.meta.env.BASE_URL'));
+  assert.ok(main.includes('cacheKey: Object.values(VOICE_PROFILES)'));
 });

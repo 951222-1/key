@@ -185,6 +185,8 @@ let lastFrameTime = performance.now();
 let lastStageState = 'playing';
 let flareCooldown = 0;
 let nextFoot = 'left'; // 'left' | 'right' alternating desk-tap walking!
+let pendingAutoEnterIdx = null;
+let autoEnterTimer = null;
 
 // Create floating 3D-tracked badge button for each gate
 const gateBadgeButtons = stageManager.stages.map((st, idx) => {
@@ -360,6 +362,12 @@ function triggerFootStep(side) {
     const footBtn = side === 'left' ? btnFootLeft : btnFootRight;
     footBtn.classList.add('stepped');
     setTimeout(() => footBtn.classList.remove('stepped'), 130);
+
+    // If this step brings the adventurer right up to the gate/chest, auto-enter on arrival!
+    if (!allCleared && expedition.targetT >= expedition.getStandT(nextIdx) - 0.004) {
+      pendingAutoEnterIdx = nextIdx;
+    }
+
     updateWalkGuideUI();
     updateExpeditionTerminal();
   }
@@ -390,6 +398,11 @@ function updateExpeditionTerminal() {
 
 function openHub({ startFromClearedIndex = null } = {}) {
   inHub = true;
+  pendingAutoEnterIdx = null;
+  if (autoEnterTimer) {
+    clearTimeout(autoEnterTimer);
+    autoEnterTimer = null;
+  }
   expedition.active = true;
   modalBackdrop.hidden = true;
   stageCanvas.classList.add('hidden');
@@ -731,6 +744,15 @@ function tick(now) {
     expedition.update(dt);
     if (wasWalking && !expedition.isWalking) {
       updateExpeditionTerminal();
+      if (pendingAutoEnterIdx !== null) {
+        const idxToEnter = pendingAutoEnterIdx;
+        pendingAutoEnterIdx = null;
+        audio.play('snap');
+        autoEnterTimer = setTimeout(() => {
+          autoEnterTimer = null;
+          if (inHub) enterStage(idxToEnter);
+        }, 260);
+      }
     }
 
     // Project 3D anchors onto compact side-by-side L / R footprints

@@ -100,8 +100,9 @@ export class ForestExpeditionScene {
     ]);
 
     // Gate positions along spline t (7 stages)
-    this.gateTs = this.stages.map((_, i) => 0.11 + (i / (this.stages.length - 1)) * 0.78);
-    this.standOffsetT = 0.045; // adventurer stands just in front of a gate
+    this.gateTs = this.stages.map((_, i) => 0.12 + (i / (this.stages.length - 1)) * 0.78);
+    this.standOffsetT = 0.038; // adventurer stands just in front of a gate
+    this.stepStrideT = 0.025; // ~5 alternating finger taps between gates
 
     // Build 3D world
     this.bumpTex = createNoiseBumpTexture();
@@ -116,12 +117,15 @@ export class ForestExpeditionScene {
     this._buildFlare();
 
     // Adventurer navigation state
-    this.currentT = Math.max(0.03, this.gateTs[0] - this.standOffsetT);
+    // Start a few steps back from Gate 0 so player can immediately try L/R desk-tapping!
+    this.currentT = Math.max(0.02, this.gateTs[0] - this.standOffsetT - this.stepStrideT * 2.5);
     this.targetT = this.currentT;
     this.isWalking = false;
     this.onArriveCallback = null;
     this.stepsCount = 0;
     this._stepAccum = 0;
+    this._walkPhase = 0;
+    this._stepSwingDir = 1;
 
     // Smooth camera tracking + subtle pointer parallax
     const initPos = this.curve.getPointAt(this.currentT);
@@ -561,7 +565,7 @@ export class ForestExpeditionScene {
 
     this.heroBody.add(this.lanternArm);
 
-    hero.scale.setScalar(1.18);
+    hero.scale.setScalar(0.94);
     this.adventurer = hero;
     this.scene.add(hero);
   }
@@ -632,7 +636,20 @@ export class ForestExpeditionScene {
     this.flareSprite.position.copy(this.flareLight.position);
   }
 
-  syncProgress(clearedIds, nextIndex, { animateWalkFromIndex = null } = {}) {
+  getStandT(stageIndex) {
+    return Math.max(0.03, this.gateTs[stageIndex] - this.standOffsetT);
+  }
+
+  isAtGate(stageIndex) {
+    return Math.abs(this.currentT - this.getStandT(stageIndex)) < 0.014 && !this.isWalking;
+  }
+
+  getRemainingStepsToGate(stageIndex) {
+    const dist = Math.max(0, this.getStandT(stageIndex) - this.currentT);
+    return Math.ceil(dist / this.stepStrideT);
+  }
+
+  syncProgress(clearedIds, nextIndex, { startFromClearedIndex = null } = {}) {
     this.gates.forEach((g, idx) => {
       const cleared = clearedIds.has(g.stageId);
       const isNext = idx === nextIndex;
@@ -660,27 +677,38 @@ export class ForestExpeditionScene {
       }
     });
 
-    const destT = Math.max(0.03, this.gateTs[nextIndex] - this.standOffsetT);
-
-    if (animateWalkFromIndex !== null && animateWalkFromIndex !== nextIndex) {
-      // Snap adventurer to the gate just cleared, then visibly walk forward through the opened gate!
-      const startT = Math.max(0.03, this.gateTs[animateWalkFromIndex] - this.standOffsetT);
+    if (startFromClearedIndex !== null) {
+      // Place adventurer just behind the gate they just unlocked so THEY walk through it step-by-step!
+      const startT = this.getStandT(startFromClearedIndex);
       this.currentT = startT;
-      this._placeAdventurerAt(this.currentT, 0);
-      this.targetT = destT;
-      this.isWalking = true;
+      this.targetT = startT;
+      this.isWalking = false;
       this.onArriveCallback = null;
-    } else if (!this.isWalking) {
-      this.currentT = destT;
-      this.targetT = destT;
       this._placeAdventurerAt(this.currentT, 0);
       this.camFocus.copy(this.curve.getPointAt(this.currentT));
     }
   }
 
+  /**
+   * Advances the adventurer by one physical step forward along the ridge toward nextGateIndex.
+   * Returns true if the step moved forward, false if already arrived at the gate.
+   */
+  advanceOneStep(footSide, maxStageIndex) {
+    const maxT = this.getStandT(maxStageIndex);
+    if (this.targetT >= maxT - 0.004) {
+      return false;
+    }
+    this.targetT = Math.min(maxT, this.targetT + this.stepStrideT);
+    this.isWalking = true;
+    this.onArriveCallback = null;
+    this.stepsCount += 1;
+    this._stepSwingDir = footSide === 'left' ? 1 : -1;
+    return true;
+  }
+
   walkToStage(stageIndex, onArrive = null) {
-    const destT = Math.max(0.03, this.gateTs[stageIndex] - this.standOffsetT);
-    if (Math.abs(destT - this.currentT) < 0.008) {
+    const destT = this.getStandT(stageIndex);
+    if (Math.abs(destT - this.currentT) < 0.01) {
       this.isWalking = false;
       if (onArrive) onArrive();
       return;
@@ -761,8 +789,8 @@ export class ForestExpeditionScene {
       };
     };
 
-    // Footprint prompt positioned slightly in front of the adventurer (matching screenshot's TAP footprint!)
-    const footT = Math.min(0.95, this.currentT + 0.025);
+    // Footprint anchor placed neatly right beside/in front of the adventurer
+    const footT = Math.min(0.95, this.currentT + 0.014);
     const footWorld = this.curve.getPointAt(footT);
     footWorld.y += 0.1;
 
@@ -807,15 +835,11 @@ export class ForestExpeditionScene {
     // Adventurer walking along ridge spline
     if (this.isWalking) {
       const diff = this.targetT - this.currentT;
-      const speed = 0.068; // smooth atmospheric expedition pace
+      const speed = 0.088; // brisk responsive stride per finger tap
       const step = Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
       this.currentT += step;
-      this._stepAccum += Math.abs(step) * 260;
-      if (this._stepAccum >= 1) {
-        this.stepsCount += Math.floor(this._stepAccum);
-        this._stepAccum %= 1;
-      }
-      this._placeAdventurerAt(this.currentT, this.time * 10.5);
+      this._walkPhase += dt * 13 * this._stepSwingDir;
+      this._placeAdventurerAt(this.currentT, this._walkPhase);
 
       if (Math.abs(this.targetT - this.currentT) < 0.002) {
         this.currentT = this.targetT;

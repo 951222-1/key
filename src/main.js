@@ -6,15 +6,17 @@ import { AudioSynth } from './game/audioSynth.js';
 import { StageRenderer } from './ui/stageRenderer.js';
 import { ForestExpeditionScene } from './scene/forestExpedition.js';
 
-const FOOTPRINT_SVG = `
-  <svg viewBox="0 0 64 108" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M32 6C45 6 52 16 51 29C50 40 44 48 44 58C44 68 48 77 45 89C42 98 35 102 28 101C20 100 15 92 16 80C17 69 22 62 21 52C20 42 13 35 13 24C13 13 20 6 32 6Z"
-      stroke="#6ee7b7" stroke-width="2.6" stroke-linejoin="round" fill="rgba(16, 64, 48, 0.22)"/>
-    <path d="M16 33H24M41 33H49M18 45H25M40 45H46M20 71H28M37 71H45M19 84H27M37 84H44"
-      stroke="#6ee7b7" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
-    <text x="32" y="57" text-anchor="middle" fill="#ecfdf5" font-family="Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.5">TAP</text>
-  </svg>
-`;
+function makeFootprintSvg(label) {
+  return `
+    <svg viewBox="0 0 64 108" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M32 6C45 6 52 16 51 29C50 40 44 48 44 58C44 68 48 77 45 89C42 98 35 102 28 101C20 100 15 92 16 80C17 69 22 62 21 52C20 42 13 35 13 24C13 13 20 6 32 6Z"
+        stroke="#6ee7b7" stroke-width="3" stroke-linejoin="round" fill="rgba(16, 64, 48, 0.22)"/>
+      <path d="M16 33H24M41 33H49M18 45H25M40 45H46M20 71H28M37 71H45M19 84H27M37 84H44"
+        stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+      <text x="32" y="59" text-anchor="middle" fill="#ecfdf5" font-family="Consolas, monospace" font-size="14" font-weight="700">${label}</text>
+    </svg>
+  `;
+}
 
 const app = document.querySelector('#app');
 app.innerHTML = `
@@ -22,15 +24,20 @@ app.innerHTML = `
   <canvas id="stageCanvas" class="hidden"></canvas>
   <div class="scanlines"></div>
 
-  <!-- 3D-Projected Expedition Markers (Glowing TAP Footprint + Floating Gate Badges) -->
+  <!-- 3D-Projected Expedition Markers (Compact L/R Alternating TAP Footprints + Gate Badges) -->
   <div class="expedition-overlay" id="expeditionOverlay">
-    <div class="footprint-ghost" id="footprintGhost">${FOOTPRINT_SVG.replace('TAP', '')}</div>
-    <button class="footprint-btn" id="btnFootprint" title="上前調查鎖具">${FOOTPRINT_SVG}</button>
+    <button class="footprint-btn left-foot active" id="btnFootLeft" title="左手食指輕點桌面 / 點擊跨出左步">${makeFootprintSvg('L')}</button>
+    <button class="footprint-btn right-foot" id="btnFootRight" title="右手食指輕點桌面 / 點擊跨出右步">${makeFootprintSvg('R')}</button>
     <div id="gateBadgesLayer"></div>
   </div>
 
-  <!-- Compact Floating Linear Stage Progression Dock -->
+  <!-- Compact Floating Linear Stage Progression Dock + Desk-Tap Walk Prompt -->
   <div class="expedition-dock" id="expeditionDock">
+    <div class="walk-guide" id="walkGuide">
+      <span class="finger-ind lit" id="indLeft">👈 左食指</span>
+      <span class="walk-guide-text" id="walkGuideText">左右手食指輪流輕點桌面往前走（或點腳印 / 按 A、D 鍵）</span>
+      <span class="finger-ind" id="indRight">右食指 👉</span>
+    </div>
     <div class="dock-bar">
       <div class="dock-top">
         <span id="dockTitle">FOREST EXPEDITION // 沿著路線一關一關破解</span>
@@ -144,8 +151,11 @@ const btnMute = document.querySelector('#btnMute');
 const btnToggleCam = document.querySelector('#btnToggleCam');
 const expeditionOverlay = document.querySelector('#expeditionOverlay');
 const expeditionDock = document.querySelector('#expeditionDock');
-const btnFootprint = document.querySelector('#btnFootprint');
-const footprintGhost = document.querySelector('#footprintGhost');
+const btnFootLeft = document.querySelector('#btnFootLeft');
+const btnFootRight = document.querySelector('#btnFootRight');
+const walkGuideText = document.querySelector('#walkGuideText');
+const indLeft = document.querySelector('#indLeft');
+const indRight = document.querySelector('#indRight');
 const gateBadgesLayer = document.querySelector('#gateBadgesLayer');
 const dockLine = document.querySelector('#dockLine');
 const dockTitle = document.querySelector('#dockTitle');
@@ -171,6 +181,7 @@ let inHub = true;
 let lastFrameTime = performance.now();
 let lastStageState = 'playing';
 let flareCooldown = 0;
+let nextFoot = 'left'; // 'left' | 'right' alternating desk-tap walking!
 
 // Create floating 3D-tracked badge button for each gate
 const gateBadgeButtons = stageManager.stages.map((st, idx) => {
@@ -263,26 +274,94 @@ function renderExpeditionDock() {
   });
 }
 
+function updateWalkGuideUI() {
+  const nextIdx = stageManager.getNextPlayableIndex();
+  const nextStage = stageManager.stages[nextIdx];
+  const allCleared = stageManager.clearedIds.size >= stageManager.stages.length;
+  const remaining = expedition.getRemainingStepsToGate(nextIdx);
+  const atGate = remaining === 0;
+
+  btnFootLeft.classList.toggle('active', !atGate && nextFoot === 'left');
+  btnFootRight.classList.toggle('active', !atGate && nextFoot === 'right');
+  indLeft.classList.toggle('lit', !atGate && nextFoot === 'left');
+  indRight.classList.toggle('lit', !atGate && nextFoot === 'right');
+
+  if (allCleared) {
+    walkGuideText.innerHTML = '全部古林閘門已開啟！點擊任一節點重玩';
+    indLeft.classList.remove('lit');
+    indRight.classList.remove('lit');
+    return;
+  }
+
+  if (atGate) {
+    btnFootLeft.classList.add('active');
+    btnFootRight.classList.add('active');
+    indLeft.classList.add('lit');
+    indRight.classList.add('lit');
+    walkGuideText.innerHTML = `已抵達 <strong>${nextStage.id}</strong>！輕點桌面或點擊閘門 <strong>進入開鎖</strong>`;
+    return;
+  }
+
+  const fingerPrompt = nextFoot === 'left' ? '<strong>左手食指</strong>' : '<strong>右手食指</strong>';
+  if (inputMode !== 'camera') {
+    walkGuideText.innerHTML = `點 📷 鏡頭可用 ${fingerPrompt} 輕點桌面往前走（剩 ${remaining} 步｜也可點腳印或按 A/D）`;
+  } else {
+    walkGuideText.innerHTML = `請用 ${fingerPrompt} 輕點桌面跨出一步（距離 ${nextStage.id} 剩 ${remaining} 步）`;
+  }
+}
+
+function triggerFootStep(side) {
+  if (!inHub) return;
+  const nextIdx = stageManager.getNextPlayableIndex();
+  const allCleared = stageManager.clearedIds.size >= stageManager.stages.length;
+
+  // If already right in front of the locked gate, tapping enters the mechanical lock!
+  if (!allCleared && expedition.getRemainingStepsToGate(nextIdx) === 0) {
+    audio.play('snap');
+    enterStage(nextIdx);
+    return;
+  }
+
+  if (side !== nextFoot) {
+    // Gentle reminder if player tapped the same finger twice in a row
+    termHint.textContent = `輪到【${nextFoot === 'left' ? '左手食指' : '右手食指'}】輕點桌面喔！（左右手輪流踏步前進）`;
+    return;
+  }
+
+  const moved = expedition.advanceOneStep(side, nextIdx);
+  if (moved) {
+    audio.play('step');
+    nextFoot = side === 'left' ? 'right' : 'left';
+    const footBtn = side === 'left' ? btnFootLeft : btnFootRight;
+    footBtn.classList.add('stepped');
+    setTimeout(() => footBtn.classList.remove('stepped'), 130);
+    updateWalkGuideUI();
+    updateExpeditionTerminal();
+  }
+}
+
 function updateExpeditionTerminal() {
   const nextIdx = stageManager.getNextPlayableIndex();
   const nextStage = stageManager.stages[nextIdx];
   const allCleared = stageManager.clearedIds.size >= stageManager.stages.length;
+  const remaining = expedition.getRemainingStepsToGate(nextIdx);
 
   termSector.textContent = `SYLVA-AI // EXPEDITION RIDGE`;
-  if (expedition.isWalking) {
-    termBriefing.textContent = `閘門已開啟！冒險家正提燈沿著森林山脊往前推進…`;
-    termHint.textContent = `正在接近前方機關 ${nextStage.id}（${nextStage.name}）`;
-  } else if (allCleared) {
+  if (allCleared) {
     termBriefing.textContent = `古林深處的所有機械閘門均已解開。點擊路線上任一閘門可再次挑戰。`;
-    termHint.textContent = `點擊發光足印（TAP）或下方節點即可重玩任意關卡。`;
+    termHint.textContent = `點擊下方路線節點或 3D 閘門即可重玩任意關卡。`;
+  } else if (remaining > 0) {
+    termBriefing.textContent = `前方目標：${nextStage.id} · ${nextStage.name}（距離還有 ${remaining} 步）。`;
+    termHint.textContent = `將雙手食指朝向桌面，左右手食指輪流輕點桌面往前走！（目前輪到：${nextFoot === 'left' ? '左手食指' : '右手食指'}）`;
   } else {
-    termBriefing.textContent = `前方阻擋去路的機械閘門：${nextStage.id} · ${nextStage.name}（${nextStage.requiredHands === 1 ? '單手' : '雙手'}）。`;
-    termHint.textContent = `點擊發光足印（TAP）或 3D 閘門上前開鎖，按左下角 FLARE 可照明迷霧森林。`;
+    termBriefing.textContent = `已抵達機械閘門：${nextStage.id} · ${nextStage.name}（${nextStage.requiredHands === 1 ? '單手' : '雙手'}）。`;
+    termHint.textContent = `食指輕點桌面、點擊發光腳印或 3D 閘門即可開始開鎖！`;
   }
   clearedText.textContent = `${stageManager.clearedIds.size} / ${stageManager.stages.length}`;
+  updateWalkGuideUI();
 }
 
-function openHub({ animateWalkFromIndex = null } = {}) {
+function openHub({ startFromClearedIndex = null } = {}) {
   inHub = true;
   expedition.active = true;
   modalBackdrop.hidden = true;
@@ -292,7 +371,7 @@ function openHub({ animateWalkFromIndex = null } = {}) {
   btnHub.classList.add('active');
 
   const nextIdx = stageManager.getNextPlayableIndex();
-  expedition.syncProgress(stageManager.clearedIds, nextIdx, { animateWalkFromIndex });
+  expedition.syncProgress(stageManager.clearedIds, nextIdx, { startFromClearedIndex });
   renderExpeditionDock();
   updateExpeditionTerminal();
 }
@@ -364,7 +443,7 @@ function showStageClearModal(allClear) {
     modalBackdrop.hidden = true;
   });
   document.querySelector('#btnBackToHub')?.addEventListener('click', () => {
-    openHub({ animateWalkFromIndex: clearedIdx });
+    openHub({ startFromClearedIndex: clearedIdx });
   });
   document.querySelector('#btnReplayStage')?.addEventListener('click', () => {
     stageManager.resetCurrentStage();
@@ -389,6 +468,7 @@ async function startCameraMode() {
     btnInputMode.classList.remove('active');
     renderer.resize();
     renderExpeditionDock();
+    if (inHub) updateWalkGuideUI();
     return true;
   } catch (err) {
     console.error(err);
@@ -427,9 +507,10 @@ expeditionCanvas.addEventListener('click', (e) => {
   }
 });
 
-btnFootprint.addEventListener('click', () => {
-  const targetIdx = stageManager.getNextPlayableIndex();
-  walkAndOpenStage(targetIdx);
+btnFootLeft.addEventListener('click', () => triggerFootStep('left'));
+btnFootRight.addEventListener('click', () => triggerFootStep('right'));
+camPlaceholder.addEventListener('click', () => {
+  if (inputMode !== 'camera') startCameraMode();
 });
 
 // Mouse & keyboard listeners for lock simulation mode
@@ -451,6 +532,16 @@ window.addEventListener('mouseup', (e) => {
   if (e.button === 2) mouseState.rightDown = false;
 });
 window.addEventListener('keydown', (e) => {
+  if (inHub && !e.repeat) {
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+      triggerFootStep('left');
+      return;
+    }
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+      triggerFootStep('right');
+      return;
+    }
+  }
   if (e.code === 'Space') {
     mouseState.leftSimActive = true;
     mouseState.leftFist = true;
@@ -489,6 +580,10 @@ dockBtnReset.addEventListener('click', () => {
   if (confirm('確定要重置所有破關進度，讓冒險家回到起點嗎？')) {
     stageManager.resetAllProgress();
     expedition.stepsCount = 0;
+    const startT = Math.max(0.02, expedition.gateTs[0] - expedition.standOffsetT - expedition.stepStrideT * 2.5);
+    expedition.currentT = startT;
+    expedition.targetT = startT;
+    nextFoot = 'left';
     openHub();
   }
 });
@@ -558,32 +653,39 @@ function tick(now) {
   if (inputMode === 'camera') {
     const det = tracker.detect(videoEl, now);
     if (det.updated) {
-      hands = gestureEngine.updateFromLandmarks(det);
+      hands = gestureEngine.updateFromLandmarks(det, dt);
     }
   } else if (inputMode === 'mouse') {
     hands = gestureEngine.updateFromMouse(mouseState);
   }
 
   if (inHub) {
+    // Desk-tapping walk controls with Left & Right index fingers!
+    if (inputMode === 'camera') {
+      if (hands.left.tapJustTriggered) triggerFootStep('left');
+      else if (hands.right.tapJustTriggered) triggerFootStep('right');
+    }
+
     const wasWalking = expedition.isWalking;
     expedition.update(dt);
     if (wasWalking && !expedition.isWalking) {
       updateExpeditionTerminal();
     }
 
-    // Project 3D anchors onto 2D HUD markers
+    // Project 3D anchors onto compact side-by-side L / R footprints
     const anchors = expedition.getProjectedAnchors();
-    if (anchors.footprint.visible && !expedition.isWalking) {
-      btnFootprint.style.display = 'block';
-      btnFootprint.style.left = `${anchors.footprint.x}px`;
-      btnFootprint.style.top = `${anchors.footprint.y + 42}px`;
+    const allCleared = stageManager.clearedIds.size >= stageManager.stages.length;
+    if (anchors.footprint.visible && !allCleared) {
+      btnFootLeft.style.display = 'block';
+      btnFootLeft.style.left = `${anchors.footprint.x - 24}px`;
+      btnFootLeft.style.top = `${anchors.footprint.y + 34}px`;
 
-      footprintGhost.style.display = 'block';
-      footprintGhost.style.left = `${anchors.footprint.x + 76}px`;
-      footprintGhost.style.top = `${anchors.footprint.y + 72}px`;
+      btnFootRight.style.display = 'block';
+      btnFootRight.style.left = `${anchors.footprint.x + 26}px`;
+      btnFootRight.style.top = `${anchors.footprint.y + 44}px`;
     } else {
-      btnFootprint.style.display = 'none';
-      footprintGhost.style.display = 'none';
+      btnFootLeft.style.display = 'none';
+      btnFootRight.style.display = 'none';
     }
 
     anchors.gates.forEach((ga, idx) => {
@@ -611,7 +713,7 @@ function tick(now) {
     const litCount = Math.max(2, Math.round((stageManager.clearedIds.size / stageManager.stages.length) * 10));
     tensionSegments.forEach((seg, idx) => seg.classList.toggle('lit', idx < litCount));
     renderer.renderWaveform(expedition.isWalking ? 0.72 : 0.45, expedition.isWalking ? 0.6 : 0.2);
-    if (inputMode === 'camera') renderer.renderHandCam(hands);
+    if (inputMode === 'camera') renderer.renderHandCam(hands, true);
 
     if (flareCooldown > 0) {
       btnPulse.disabled = true;

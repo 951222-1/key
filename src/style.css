@@ -71,21 +71,37 @@ body {
 .footprint-btn {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 68px;
-  height: 112px;
+  width: 36px;
+  height: 58px;
   background: transparent;
   border: none;
   padding: 0;
   cursor: pointer;
   pointer-events: auto;
-  filter: drop-shadow(0 0 12px rgba(110, 231, 183, 0.7));
-  transition: transform 0.2s ease, filter 0.2s ease;
-  animation: footBob 2.2s ease-in-out infinite;
+  opacity: 0.28;
+  transition: transform 0.18s ease, filter 0.18s ease, opacity 0.18s ease;
 }
 
-.footprint-btn:hover {
-  transform: translate(-50%, -54%) scale(1.08);
-  filter: drop-shadow(0 0 20px rgba(74, 222, 128, 0.95));
+.footprint-btn.left-foot {
+  transform: translate(-50%, -50%) rotate(-10deg);
+}
+
+.footprint-btn.right-foot {
+  transform: translate(-50%, -50%) rotate(12deg);
+}
+
+.footprint-btn.active {
+  opacity: 1;
+  filter: drop-shadow(0 0 10px rgba(110, 231, 183, 0.85));
+  animation: footPulse 1.3s ease-in-out infinite;
+}
+
+.footprint-btn.active:hover {
+  filter: drop-shadow(0 0 16px rgba(74, 222, 128, 1));
+}
+
+.footprint-btn.stepped {
+  transform: translate(-50%, -44%) scale(0.92);
 }
 
 .footprint-btn svg {
@@ -93,18 +109,56 @@ body {
   height: 100%;
 }
 
-.footprint-ghost {
-  position: absolute;
-  transform: translate(-50%, -50%) rotate(12deg);
-  width: 58px;
-  height: 98px;
-  opacity: 0.32;
-  pointer-events: none;
+@keyframes footPulse {
+  0%, 100% { filter: drop-shadow(0 0 8px rgba(110, 231, 183, 0.72)); }
+  50% { filter: drop-shadow(0 0 16px rgba(74, 222, 128, 1)); }
 }
 
-@keyframes footBob {
-  0%, 100% { transform: translate(-50%, -50%); }
-  50% { transform: translate(-50%, -55%); }
+/* Desk-tap walking instruction pill above bottom expedition dock */
+.walk-guide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(5, 22, 16, 0.86);
+  border: 1px solid rgba(94, 234, 212, 0.36);
+  backdrop-filter: blur(8px);
+  font-size: 11px;
+  color: var(--text);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+
+.finger-ind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(94, 234, 212, 0.25);
+  background: rgba(94, 234, 212, 0.06);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  transition: all 0.16s ease;
+}
+
+.finger-ind.lit {
+  border-color: var(--amber);
+  background: rgba(251, 191, 36, 0.22);
+  color: #fef3c7;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
+}
+
+.walk-guide-text {
+  color: #d1fae5;
+}
+
+.walk-guide-text strong {
+  color: var(--amber);
 }
 
 .gate-badge {
@@ -580,6 +634,7 @@ body {
   color: var(--muted);
   padding: 10px;
   background: rgba(3, 10, 8, 0.75);
+  cursor: pointer;
 }
 
 .telemetry-row {

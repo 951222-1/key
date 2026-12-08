@@ -257,7 +257,7 @@ export class StageRenderer {
     drawHoloLabel(ctx, `${tag}·${hand.gestureLabel}`, x, y - r - 12, activeColor, 10);
   }
 
-  renderHandCam(hands) {
+  renderHandCam(hands, highlightIndexFingers = false) {
     const ctx = this.camCtx;
     const rect = this.camCanvas.getBoundingClientRect();
     const w = rect.width;
@@ -271,10 +271,10 @@ export class StageRenderer {
       const pts = hand.landmarks.map((lm) => ({ x: lm.x * w, y: lm.y * h }));
 
       ctx.save();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = highlightIndexFingers ? 'rgba(251, 191, 36, 0.32)' : color;
       ctx.shadowColor = color;
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = highlightIndexFingers ? 4 : 10;
       for (const [a, b] of HAND_CONNECTIONS) {
         ctx.beginPath();
         ctx.moveTo(pts[a].x, pts[a].y);
@@ -282,16 +282,37 @@ export class StageRenderer {
         ctx.stroke();
       }
 
-      // Luminous fingertip highlights (matching reference screenshot glow!)
-      const tips = [4, 8, 12, 16, 20];
-      for (let i = 0; i < pts.length; i += 1) {
-        const isTip = tips.includes(i);
+      if (highlightIndexFingers) {
+        // Warm glowing golden aura along index finger (matching screenshot's glowing fingers!)
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        ctx.shadowColor = '#fbbf24';
+        ctx.shadowBlur = 18;
         ctx.beginPath();
-        ctx.fillStyle = isTip ? '#fef3c7' : color;
-        ctx.shadowColor = isTip ? HOLO_THEME.amber : color;
-        ctx.shadowBlur = isTip ? 14 : 4;
-        ctx.arc(pts[i].x, pts[i].y, isTip ? 4 : 2, 0, Math.PI * 2);
+        ctx.moveTo(pts[5].x, pts[5].y);
+        ctx.lineTo(pts[6].x, pts[6].y);
+        ctx.lineTo(pts[7].x, pts[7].y);
+        ctx.lineTo(pts[8].x, pts[8].y);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.fillStyle = '#fef3c7';
+        ctx.shadowColor = '#fbbf24';
+        ctx.shadowBlur = 20;
+        ctx.arc(pts[8].x, pts[8].y, 6, 0, Math.PI * 2);
         ctx.fill();
+      } else {
+        const tips = [4, 8, 12, 16, 20];
+        for (let i = 0; i < pts.length; i += 1) {
+          const isTip = tips.includes(i);
+          ctx.beginPath();
+          ctx.fillStyle = isTip ? '#fef3c7' : color;
+          ctx.shadowColor = isTip ? HOLO_THEME.amber : color;
+          ctx.shadowBlur = isTip ? 14 : 4;
+          ctx.arc(pts[i].x, pts[i].y, isTip ? 4 : 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
     };

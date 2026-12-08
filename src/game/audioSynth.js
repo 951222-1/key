@@ -25,6 +25,10 @@ export class AudioSynth {
 
     if (event === 'tick') {
       this._tone(ctx, 640, 820, 0.045, 'triangle', 0.05, now);
+    } else if (event === 'step') {
+      // Soft mossy stone footstep thud + subtle leaf rustle
+      this._tone(ctx, 135, 62, 0.085, 'triangle', 0.11, now);
+      this._tone(ctx, 420, 260, 0.035, 'sine', 0.035, now + 0.01);
     } else if (event === 'snap') {
       this._tone(ctx, 520, 980, 0.11, 'sine', 0.09, now);
       this._tone(ctx, 1040, 1320, 0.09, 'triangle', 0.05, now + 0.04);

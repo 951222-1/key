@@ -20,6 +20,10 @@ function createEmptyHand(side) {
     openPalm: false,
     angle: 0,
     gestureLabel: 'NONE',
+    tapJustTriggered: false,
+    _prevTipY: null,
+    _prevRelY: null,
+    _tapCooldown: 0,
     _fistFrames: 0,
     _palmFrames: 0,
     _lostFrames: 99,
@@ -40,9 +44,9 @@ export class GestureEngine {
     this.hands.right = createEmptyHand('right');
   }
 
-  updateFromLandmarks(detection) {
-    this._updateSingle(this.hands.left, detection.left);
-    this._updateSingle(this.hands.right, detection.right);
+  updateFromLandmarks(detection, dt = 0.033) {
+    this._updateSingle(this.hands.left, detection.left, dt);
+    this._updateSingle(this.hands.right, detection.right, dt);
     return this.getSnapshot();
   }
 
@@ -92,7 +96,10 @@ export class GestureEngine {
     return this.getSnapshot();
   }
 
-  _updateSingle(state, landmarks) {
+  _updateSingle(state, landmarks, dt = 0.033) {
+    state.tapJustTriggered = false;
+    if (state._tapCooldown > 0) state._tapCooldown = Math.max(0, state._tapCooldown - dt);
+
     if (!landmarks) {
       state._lostFrames += 1;
       // Short grace period (4 frames) to prevent flicker on brief occlusions
@@ -105,6 +112,8 @@ export class GestureEngine {
         state.fist = false;
         state.openPalm = false;
         state.gestureLabel = 'NONE';
+        state._prevTipY = null;
+        state._prevRelY = null;
         state._fistFrames = 0;
         state._palmFrames = 0;
       }
@@ -162,6 +171,21 @@ export class GestureEngine {
     const isPalmRaw = avgTipDist > 1.32 && !nextPinch;
     state._palmFrames = isPalmRaw ? Math.min(5, state._palmFrames + 1) : 0;
     state.openPalm = state._palmFrames >= 2;
+
+    // Index-finger downward desk-tap detector:
+    // Detects quick downward strike of index tip (8) relative to screen Y and knuckle (5)
+    const relTipY = (indexTip.y - indexMcp.y) / palmSize;
+    if (state._prevTipY !== null && state._prevRelY !== null) {
+      const dyScreen = indexTip.y - state._prevTipY;
+      const dRel = relTipY - state._prevRelY;
+      const downwardTap = dyScreen > 0.017 || dRel > 0.13;
+      if ((downwardTap || state.pinchJustStarted) && state._tapCooldown <= 0) {
+        state.tapJustTriggered = true;
+        state._tapCooldown = 0.28;
+      }
+    }
+    state._prevTipY = indexTip.y;
+    state._prevRelY = relTipY;
 
     // Wrist-to-middle orientation angle
     const rawAngle = Math.atan2(middleMcp.y - wrist.y, middleMcp.x - wrist.x);

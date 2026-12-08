@@ -53,14 +53,20 @@ export class StageRenderer {
   getLockBounds() {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const size = Math.min(w * 0.68, h * 0.68, 620);
+    // Leave comfortable margin for top terminal and bottom-right Hand Cam widget
+    const compact = w < 900;
+    const size = compact
+      ? Math.min(w * 0.66, h * 0.52, 460)
+      : Math.min(w * 0.58, h * 0.66, 580);
+    const cy = compact ? h * 0.44 : h * 0.5;
+    const cx = compact ? w * 0.46 : w * 0.5;
     return {
-      cx: w * 0.5,
-      cy: h * 0.5,
+      cx,
+      cy,
       width: size,
       height: size,
-      left: w * 0.5 - size * 0.5,
-      top: h * 0.5 - size * 0.5,
+      left: cx - size * 0.5,
+      top: cy - size * 0.5,
     };
   }
 
@@ -93,11 +99,11 @@ export class StageRenderer {
 
     ctx.clearRect(0, 0, w, h);
 
-    // 1. Deep nocturnal forest-stone backdrop with warm moss spotlight
+    // 1. Translucent dark misty forest backdrop so the 3D scene softly bleeds behind the metal lock
     const bgGrad = ctx.createRadialGradient(bounds.cx, bounds.cy, 40, bounds.cx, bounds.cy, Math.max(w, h) * 0.72);
-    bgGrad.addColorStop(0, '#13241c');
-    bgGrad.addColorStop(0.42, '#09130f');
-    bgGrad.addColorStop(1, '#030605');
+    bgGrad.addColorStop(0, 'rgba(12, 26, 20, 0.80)');
+    bgGrad.addColorStop(0.5, 'rgba(6, 14, 11, 0.88)');
+    bgGrad.addColorStop(1, 'rgba(2, 6, 5, 0.94)');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 

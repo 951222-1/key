@@ -4,37 +4,71 @@ import { GestureEngine } from './input/gestureEngine.js';
 import { StageManager } from './game/stageManager.js';
 import { AudioSynth } from './game/audioSynth.js';
 import { StageRenderer } from './ui/stageRenderer.js';
+import { ForestExpeditionScene } from './scene/forestExpedition.js';
+
+const FOOTPRINT_SVG = `
+  <svg viewBox="0 0 64 108" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M32 6C45 6 52 16 51 29C50 40 44 48 44 58C44 68 48 77 45 89C42 98 35 102 28 101C20 100 15 92 16 80C17 69 22 62 21 52C20 42 13 35 13 24C13 13 20 6 32 6Z"
+      stroke="#6ee7b7" stroke-width="2.6" stroke-linejoin="round" fill="rgba(16, 64, 48, 0.22)"/>
+    <path d="M16 33H24M41 33H49M18 45H25M40 45H46M20 71H28M37 71H45M19 84H27M37 84H44"
+      stroke="#6ee7b7" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+    <text x="32" y="57" text-anchor="middle" fill="#ecfdf5" font-family="Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.5">TAP</text>
+  </svg>
+`;
 
 const app = document.querySelector('#app');
 app.innerHTML = `
-  <canvas id="stageCanvas"></canvas>
+  <canvas id="expeditionCanvas"></canvas>
+  <canvas id="stageCanvas" class="hidden"></canvas>
   <div class="scanlines"></div>
+
+  <!-- 3D-Projected Expedition Markers (Glowing TAP Footprint + Floating Gate Badges) -->
+  <div class="expedition-overlay" id="expeditionOverlay">
+    <div class="footprint-ghost" id="footprintGhost">${FOOTPRINT_SVG.replace('TAP', '')}</div>
+    <button class="footprint-btn" id="btnFootprint" title="上前調查鎖具">${FOOTPRINT_SVG}</button>
+    <div id="gateBadgesLayer"></div>
+  </div>
+
+  <!-- Compact Floating Linear Stage Progression Dock -->
+  <div class="expedition-dock" id="expeditionDock">
+    <div class="dock-bar">
+      <div class="dock-top">
+        <span id="dockTitle">FOREST EXPEDITION // 沿著路線一關一關破解</span>
+        <div class="dock-controls">
+          <button class="mini-pill active" id="dockBtnCam">📷 鏡頭</button>
+          <button class="mini-pill" id="dockBtnMouse">🖱️ 滑鼠</button>
+          <button class="mini-pill danger" id="dockBtnReset">重置進度</button>
+        </div>
+      </div>
+      <div class="dock-line" id="dockLine"></div>
+    </div>
+  </div>
 
   <div class="hud">
     <!-- Top-Left Terminal -->
     <section class="terminal-box interactive">
       <div class="terminal-head">
-        <span><span class="dot"></span><span id="termSector">SYLVA-AI // INITIALIZING</span></span>
+        <span><span class="dot"></span><span id="termSector">SYLVA-AI // BURIED FOREST RIDGE</span></span>
         <span id="termSig">SIG 42dB</span>
       </div>
       <div class="terminal-body">
         <div id="termBriefing"></div>
-        <div class="terminal-hint">&gt; <span id="termHint">等待系統啟動…</span><span class="cursor-block"></span></div>
+        <div class="terminal-hint">&gt; <span id="termHint">提燈冒險家已就位，點擊發光足印（TAP）或前方閘門開始開鎖。</span><span class="cursor-block"></span></div>
       </div>
     </section>
 
     <!-- Top-Right Compact Controls -->
     <div class="top-actions">
-      <button class="icon-btn" id="btnHub" title="回到破關主介面">主頁</button>
+      <button class="icon-btn" id="btnHub" title="回到 3D 森林探險主介面">探險</button>
       <button class="icon-btn" id="btnReset" title="重置本關">重置</button>
       <button class="icon-btn" id="btnInputMode" title="切換鏡頭 / 滑鼠模擬">鏡頭</button>
       <button class="icon-btn" id="btnMute" title="音效開關">音效</button>
     </div>
 
-    <!-- Bottom-Left PULSE Button -->
+    <!-- Bottom-Left FLARE / PULSE Button (matching screenshot!) -->
     <div class="bottom-left">
-      <button class="pulse-btn" id="btnPulse" title="森林脈衝掃描（顯示提示）">✦</button>
-      <span class="pulse-label" id="pulseLabel">PULSE</span>
+      <button class="pulse-btn" id="btnPulse" title="施放森林照明彈 / 脈衝掃描">✦</button>
+      <span class="pulse-label" id="pulseLabel">FLARE</span>
       <div class="cleared-counter">
         <span class="diamond">◆</span>
         <span id="clearedText">0 / 7</span>
@@ -50,56 +84,27 @@ app.innerHTML = `
       <div class="handcam-viewport">
         <video id="webcam" autoplay playsinline muted></video>
         <canvas id="camCanvas"></canvas>
-        <div class="cam-placeholder" id="camPlaceholder">點擊啟動 Webcam<br/>或使用滑鼠模擬測試</div>
+        <div class="cam-placeholder" id="camPlaceholder">進入開鎖時自動啟動 Webcam<br/>或點擊切換滑鼠模擬</div>
       </div>
       <div class="telemetry-row">
-        <span class="telemetry-label">TNS</span>
+        <span class="telemetry-label" id="tnsLabel">TNS</span>
         <div class="seg-bar" id="tensionBar">
           ${'<span></span>'.repeat(10)}
         </div>
       </div>
       <div class="telemetry-row">
-        <span class="telemetry-label">RES</span>
+        <span class="telemetry-label" id="resLabel">RES</span>
         <canvas id="waveCanvas"></canvas>
       </div>
     </section>
 
-    <!-- Bottom Telemetry Strip -->
+    <!-- Bottom Telemetry Strip (matching screenshot!) -->
     <footer class="status-strip">
-      <span id="stripStage">STAGE <strong>T1</strong></span>
-      <span id="stripMode">MODE <strong>1-HAND</strong></span>
-      <span id="stripHands">HANDS <strong>L:-- R:--</strong></span>
-      <span id="stripTime">TIME <strong>00:00</strong></span>
+      <span id="stripStage">SYLVA RIDGE <strong>T1</strong></span>
+      <span id="stripMode">STEPS <strong>0</strong></span>
+      <span id="stripHands">DEPTH <strong>10m</strong></span>
+      <span id="stripTime">CLEARED <strong>0 / 7</strong></span>
     </footer>
-  </div>
-
-  <!-- Linear Stage Progression Hub (Main Screen) -->
-  <div class="hub-screen" id="hubScreen">
-    <div class="hub-panel">
-      <div class="hub-header">
-        <div>
-          <p class="hub-eyebrow">SYLVA // OVERGROWN MECHANICAL LOCK EXPEDITION</p>
-          <h1 class="hub-title">森林機械開鎖遠征</h1>
-          <p class="hub-subtitle" id="hubProgressText">沿著路線一關一關破解機關（已破解 0 / 7 關）</p>
-        </div>
-        <div class="hub-mode-bar">
-          <button class="hub-pill active" id="hubBtnCam">📷 Webcam 手勢模式</button>
-          <button class="hub-pill" id="hubBtnMouse">🖱️ 滑鼠模擬</button>
-          <button class="hub-pill danger" id="hubBtnResetProgress">重置進度</button>
-        </div>
-      </div>
-
-      <div class="linear-track-wrap">
-        <div class="linear-track" id="linearTrack"></div>
-      </div>
-
-      <div class="hub-footer">
-        <div class="hub-next-info" id="hubNextInfo">下一關：<strong>T1 · 單手教學：螢光滑軌鎖</strong></div>
-        <div class="modal-actions">
-          <button class="btn-primary" id="hubBtnContinue">開始挑戰 →</button>
-        </div>
-      </div>
-    </div>
   </div>
 
   <!-- Stage Clear Modal -->
@@ -113,6 +118,7 @@ app.innerHTML = `
   </div>
 `;
 
+const expeditionCanvas = document.querySelector('#expeditionCanvas');
 const stageCanvas = document.querySelector('#stageCanvas');
 const camCanvas = document.querySelector('#camCanvas');
 const waveCanvas = document.querySelector('#waveCanvas');
@@ -136,14 +142,16 @@ const btnReset = document.querySelector('#btnReset');
 const btnInputMode = document.querySelector('#btnInputMode');
 const btnMute = document.querySelector('#btnMute');
 const btnToggleCam = document.querySelector('#btnToggleCam');
-const hubScreen = document.querySelector('#hubScreen');
-const hubProgressText = document.querySelector('#hubProgressText');
-const linearTrack = document.querySelector('#linearTrack');
-const hubNextInfo = document.querySelector('#hubNextInfo');
-const hubBtnCam = document.querySelector('#hubBtnCam');
-const hubBtnMouse = document.querySelector('#hubBtnMouse');
-const hubBtnResetProgress = document.querySelector('#hubBtnResetProgress');
-const hubBtnContinue = document.querySelector('#hubBtnContinue');
+const expeditionOverlay = document.querySelector('#expeditionOverlay');
+const expeditionDock = document.querySelector('#expeditionDock');
+const btnFootprint = document.querySelector('#btnFootprint');
+const footprintGhost = document.querySelector('#footprintGhost');
+const gateBadgesLayer = document.querySelector('#gateBadgesLayer');
+const dockLine = document.querySelector('#dockLine');
+const dockTitle = document.querySelector('#dockTitle');
+const dockBtnCam = document.querySelector('#dockBtnCam');
+const dockBtnMouse = document.querySelector('#dockBtnMouse');
+const dockBtnReset = document.querySelector('#dockBtnReset');
 const modalBackdrop = document.querySelector('#modalBackdrop');
 const modalEyebrow = document.querySelector('#modalEyebrow');
 const modalTitle = document.querySelector('#modalTitle');
@@ -155,12 +163,27 @@ const gestureEngine = new GestureEngine();
 const stageManager = new StageManager();
 const audio = new AudioSynth();
 const renderer = new StageRenderer(stageCanvas, camCanvas, waveCanvas);
+const expedition = new ForestExpeditionScene(expeditionCanvas, stageManager.stages);
 
 let preferredMode = 'camera'; // 'camera' | 'mouse'
 let inputMode = 'idle'; // 'idle' | 'camera' | 'mouse'
 let inHub = true;
 let lastFrameTime = performance.now();
 let lastStageState = 'playing';
+let flareCooldown = 0;
+
+// Create floating 3D-tracked badge button for each gate
+const gateBadgeButtons = stageManager.stages.map((st, idx) => {
+  const btn = document.createElement('button');
+  btn.className = 'gate-badge';
+  btn.dataset.index = String(idx);
+  btn.addEventListener('click', () => {
+    if (!stageManager.isStageUnlocked(idx)) return;
+    walkAndOpenStage(idx);
+  });
+  gateBadgesLayer.appendChild(btn);
+  return btn;
+});
 
 // Mouse fallback state (Right hand = mouse; hold Space = Left hand fist; hold Shift = Left hand mirror pinch)
 const mouseState = {
@@ -182,71 +205,105 @@ function formatTime(sec) {
   return `${mm}:${ss}`;
 }
 
-function renderHub() {
+function renderExpeditionDock() {
   const clearedCount = stageManager.clearedIds.size;
   const total = stageManager.stages.length;
   const nextIdx = stageManager.getNextPlayableIndex();
   const allCleared = clearedCount >= total;
 
-  hubProgressText.textContent = allCleared
-    ? `全數通關！已破解全部 ${total} 道森林機械鎖，可點擊任意關卡重玩。`
-    : `沿著路線一關一關破解機關（已破解 ${clearedCount} / ${total} 關）`;
+  dockTitle.textContent = allCleared
+    ? `EXPEDITION COMPLETE // 全部 ${total} 座古林機械閘門已開啟`
+    : `FOREST EXPEDITION // 沿著山脊路線一關一關往前探索（${clearedCount} / ${total}）`;
 
-  hubBtnCam.classList.toggle('active', preferredMode === 'camera');
-  hubBtnMouse.classList.toggle('active', preferredMode === 'mouse');
+  dockBtnCam.classList.toggle('active', preferredMode === 'camera');
+  dockBtnMouse.classList.toggle('active', preferredMode === 'mouse');
 
-  linearTrack.innerHTML = stageManager.stages
+  dockLine.innerHTML = stageManager.stages
     .map((st, idx) => {
       const cleared = stageManager.clearedIds.has(st.id);
       const unlocked = stageManager.isStageUnlocked(idx);
       const isNext = !allCleared && idx === nextIdx;
-      const stateClass = cleared ? 'cleared' : isNext ? 'current' : unlocked ? '' : 'locked';
-      const subText = cleared ? '✓ CLEAR' : isNext ? 'NEXT' : unlocked ? 'OPEN' : '🔒';
-      const shortName = st.name.replace(/^[^：]+：/, '');
+      const cls = cleared ? 'cleared' : isNext ? 'current' : unlocked ? '' : 'locked';
       return `
-        <div class="track-node-wrap ${stateClass}">
+        <div class="dock-node-wrap ${cls}">
           <button
-            class="track-node ${stateClass}"
+            class="dock-node ${cls}"
             data-index="${idx}"
             ${unlocked ? '' : 'disabled'}
             title="${st.name}"
           >
-            <span>${st.id}</span>
-            <span class="node-sub">${subText}</span>
+            ${cleared ? '✓' : unlocked ? st.id : '🔒'}
           </button>
-          <div class="node-meta">
-            <div class="node-name">${shortName}</div>
-            <span class="node-tag ${st.requiredHands === 2 ? 'two-hand' : ''}">
-              ${st.requiredHands === 1 ? '單手' : '雙手'} · ${st.modules.length}層
-            </span>
-          </div>
+          <span class="dock-node-label">${st.id}</span>
         </div>
       `;
     })
     .join('');
 
-  linearTrack.querySelectorAll('.track-node:not(:disabled)').forEach((btn) => {
+  dockLine.querySelectorAll('.dock-node:not(:disabled)').forEach((btn) => {
     btn.addEventListener('click', () => {
-      enterStage(Number(btn.dataset.index));
+      walkAndOpenStage(Number(btn.dataset.index));
     });
   });
 
-  const targetStage = stageManager.stages[allCleared ? 0 : nextIdx];
-  hubNextInfo.innerHTML = allCleared
-    ? `全部機關已解鎖！點擊任意節點重玩，或從第 1 關重新挑戰。`
-    : `目前進度：<strong>${targetStage.id} · ${targetStage.name}</strong>`;
-  hubBtnContinue.textContent = allCleared
-    ? '從第 1 關重玩 →'
-    : clearedCount === 0
-      ? `開始第 1 關（${targetStage.id}）→`
-      : `繼續下一關（${targetStage.id}）→`;
+  // Update floating 3D gate badge labels
+  gateBadgeButtons.forEach((btn, idx) => {
+    const st = stageManager.stages[idx];
+    const cleared = stageManager.clearedIds.has(st.id);
+    const unlocked = stageManager.isStageUnlocked(idx);
+    const isNext = !allCleared && idx === nextIdx;
+    btn.disabled = !unlocked;
+    btn.className = `gate-badge ${cleared ? 'cleared' : isNext ? 'current' : unlocked ? '' : 'locked'}`;
+    const shortName = st.name.replace(/^[^：]+：/, '');
+    btn.textContent = cleared
+      ? `✓ ${st.id} ${shortName}`
+      : isNext
+        ? `◈ ${st.id} ${shortName}`
+        : `🔒 ${st.id}`;
+  });
 }
 
-function openHub() {
+function updateExpeditionTerminal() {
+  const nextIdx = stageManager.getNextPlayableIndex();
+  const nextStage = stageManager.stages[nextIdx];
+  const allCleared = stageManager.clearedIds.size >= stageManager.stages.length;
+
+  termSector.textContent = `SYLVA-AI // EXPEDITION RIDGE`;
+  if (expedition.isWalking) {
+    termBriefing.textContent = `閘門已開啟！冒險家正提燈沿著森林山脊往前推進…`;
+    termHint.textContent = `正在接近前方機關 ${nextStage.id}（${nextStage.name}）`;
+  } else if (allCleared) {
+    termBriefing.textContent = `古林深處的所有機械閘門均已解開。點擊路線上任一閘門可再次挑戰。`;
+    termHint.textContent = `點擊發光足印（TAP）或下方節點即可重玩任意關卡。`;
+  } else {
+    termBriefing.textContent = `前方阻擋去路的機械閘門：${nextStage.id} · ${nextStage.name}（${nextStage.requiredHands === 1 ? '單手' : '雙手'}）。`;
+    termHint.textContent = `點擊發光足印（TAP）或 3D 閘門上前開鎖，按左下角 FLARE 可照明迷霧森林。`;
+  }
+  clearedText.textContent = `${stageManager.clearedIds.size} / ${stageManager.stages.length}`;
+}
+
+function openHub({ animateWalkFromIndex = null } = {}) {
   inHub = true;
+  expedition.active = true;
   modalBackdrop.hidden = true;
-  renderHub();
-  hubScreen.hidden = false;
+  stageCanvas.classList.add('hidden');
+  expeditionOverlay.hidden = false;
+  expeditionDock.hidden = false;
+  btnHub.classList.add('active');
+
+  const nextIdx = stageManager.getNextPlayableIndex();
+  expedition.syncProgress(stageManager.clearedIds, nextIdx, { animateWalkFromIndex });
+  renderExpeditionDock();
+  updateExpeditionTerminal();
+}
+
+function walkAndOpenStage(index) {
+  if (!stageManager.isStageUnlocked(index)) return;
+  audio.play('tick');
+  expedition.walkToStage(index, () => {
+    enterStage(index);
+  });
+  if (inHub) updateExpeditionTerminal();
 }
 
 async function enterStage(index) {
@@ -256,12 +313,10 @@ async function enterStage(index) {
   modalBackdrop.hidden = true;
 
   if (preferredMode === 'camera' && inputMode !== 'camera') {
-    hubBtnContinue.disabled = true;
-    hubBtnContinue.textContent = '啟動 Webcam 與手部模型中…';
+    termHint.textContent = '正在啟動 Webcam 與 MediaPipe 手部模型…';
     const ok = await startCameraMode();
-    hubBtnContinue.disabled = false;
     if (!ok) {
-      renderHub();
+      updateExpeditionTerminal();
       return;
     }
   } else if (preferredMode === 'mouse' && inputMode !== 'mouse') {
@@ -269,7 +324,12 @@ async function enterStage(index) {
   }
 
   inHub = false;
-  hubScreen.hidden = true;
+  // Pause 3D render loop while actively hand-tracking so MediaPipe GPU runs at maximum FPS
+  expedition.active = false;
+  stageCanvas.classList.remove('hidden');
+  expeditionOverlay.hidden = true;
+  expeditionDock.hidden = true;
+  btnHub.classList.remove('active');
   renderer.resize();
 }
 
@@ -283,16 +343,17 @@ function syncStageUI() {
 }
 
 function showStageClearModal(allClear) {
+  const clearedIdx = stageManager.stageIndex;
   const st = stageManager.currentStage;
-  modalEyebrow.textContent = allClear ? 'MISSION COMPLETE // ALL LOCKS BREACHED' : `UNLOCKED // ${st.sector}`;
-  modalTitle.textContent = allClear ? '聖樹古鎖全數破解！' : `${st.name} 破關成功！`;
+  modalEyebrow.textContent = allClear ? 'MISSION COMPLETE // ALL GATES OPENED' : `GATE UNLOCKED // ${st.sector}`;
+  modalTitle.textContent = allClear ? '聖樹古林全數通關！' : `${st.name} 破解成功！`;
   modalDesc.innerHTML = allClear
-    ? `太厲害了！你已沿線破解全部 ${stageManager.stages.length} 道森林機械鎖。<br/>可回到主介面檢視完整破關路線或重玩任意關卡。`
-    : `通關時間：<strong>${formatTime(stageManager.stageElapsed)}</strong><br/>已解鎖下一關，要直接繼續還是先回到主介面？`;
+    ? `太厲害了！冒險家已解開古林深處全部 ${stageManager.stages.length} 道機械鎖。<br/>回到 3D 森林探險介面可檢視所有已開啟的閘門或重玩。`
+    : `通關時間：<strong>${formatTime(stageManager.stageElapsed)}</strong><br/>閘門已經打開！要直接破解下一關，還是回到 3D 森林看冒險家往前推進？`;
 
   modalActions.innerHTML = allClear
-    ? `<button class="btn-primary" id="btnBackToHub">回到主介面</button><button class="btn-secondary" id="btnReplayAll">從第 1 關重玩</button>`
-    : `<button class="btn-primary" id="btnNextStage">繼續下一關 →</button><button class="btn-secondary" id="btnBackToHub">回到主介面</button><button class="btn-secondary" id="btnReplayStage">重玩本關</button>`;
+    ? `<button class="btn-primary" id="btnBackToHub">回到 3D 探險主介面</button><button class="btn-secondary" id="btnReplayAll">從第 1 關重玩</button>`
+    : `<button class="btn-primary" id="btnNextStage">繼續下一關 →</button><button class="btn-secondary" id="btnBackToHub">回到主介面（往前走）</button><button class="btn-secondary" id="btnReplayStage">重玩本關</button>`;
 
   modalBackdrop.hidden = false;
 
@@ -303,7 +364,7 @@ function showStageClearModal(allClear) {
     modalBackdrop.hidden = true;
   });
   document.querySelector('#btnBackToHub')?.addEventListener('click', () => {
-    openHub();
+    openHub({ animateWalkFromIndex: clearedIdx });
   });
   document.querySelector('#btnReplayStage')?.addEventListener('click', () => {
     stageManager.resetCurrentStage();
@@ -327,12 +388,13 @@ async function startCameraMode() {
     btnInputMode.textContent = '鏡頭';
     btnInputMode.classList.remove('active');
     renderer.resize();
+    renderExpeditionDock();
     return true;
   } catch (err) {
     console.error(err);
     camPlaceholder.hidden = false;
     camPlaceholder.innerHTML = `無法啟動鏡頭<br/>可切換滑鼠模擬`;
-    alert(`無法啟動 Webcam：${err.message}\n你也可以在主介面切換「滑鼠模擬」試玩。`);
+    alert(`無法啟動 Webcam：${err.message}\n你也可以切換「滑鼠模擬」試玩所有關卡。`);
     return false;
   }
 }
@@ -346,9 +408,31 @@ function startMouseMode() {
   camModeLabel.textContent = 'SIM MODE · MOUSE';
   btnInputMode.textContent = '滑鼠';
   btnInputMode.classList.add('active');
+  renderExpeditionDock();
 }
 
-// Mouse & keyboard listeners for simulation mode
+// 3D Expedition pointer hover & click picking
+expeditionCanvas.addEventListener('mousemove', (e) => {
+  if (!inHub) return;
+  const hitIdx = expedition.setPointer(e.clientX, e.clientY);
+  expeditionCanvas.style.cursor =
+    hitIdx !== -1 && stageManager.isStageUnlocked(hitIdx) ? 'pointer' : 'default';
+});
+
+expeditionCanvas.addEventListener('click', (e) => {
+  if (!inHub) return;
+  const hitIdx = expedition.pickGateAt(e.clientX, e.clientY);
+  if (hitIdx !== -1 && stageManager.isStageUnlocked(hitIdx)) {
+    walkAndOpenStage(hitIdx);
+  }
+});
+
+btnFootprint.addEventListener('click', () => {
+  const targetIdx = stageManager.getNextPlayableIndex();
+  walkAndOpenStage(targetIdx);
+});
+
+// Mouse & keyboard listeners for lock simulation mode
 window.addEventListener('mousemove', (e) => {
   const bounds = renderer.getLockBounds();
   mouseState.x = (e.clientX - bounds.left) / bounds.width;
@@ -392,34 +476,33 @@ window.addEventListener('keyup', (e) => {
 });
 
 // UI Button wiring
-hubBtnCam.addEventListener('click', () => {
+dockBtnCam.addEventListener('click', () => {
   preferredMode = 'camera';
-  renderHub();
+  startCameraMode();
 });
 
-hubBtnMouse.addEventListener('click', () => {
-  preferredMode = 'mouse';
-  renderHub();
+dockBtnMouse.addEventListener('click', () => {
+  startMouseMode();
 });
 
-hubBtnResetProgress.addEventListener('click', () => {
-  if (confirm('確定要重置所有破關進度嗎？')) {
+dockBtnReset.addEventListener('click', () => {
+  if (confirm('確定要重置所有破關進度，讓冒險家回到起點嗎？')) {
     stageManager.resetAllProgress();
-    syncStageUI();
-    renderHub();
+    expedition.stepsCount = 0;
+    openHub();
   }
 });
 
-hubBtnContinue.addEventListener('click', () => {
-  const allCleared = stageManager.clearedIds.size >= stageManager.stages.length;
-  enterStage(allCleared ? 0 : stageManager.getNextPlayableIndex());
-});
-
 btnHub.addEventListener('click', () => {
-  openHub();
+  if (!inHub) openHub();
 });
 
 btnReset.addEventListener('click', () => {
+  if (inHub) {
+    expedition.fireFlare();
+    audio.play('pulse');
+    return;
+  }
   stageManager.resetCurrentStage();
   lastStageState = 'playing';
   audio.play('tick');
@@ -444,18 +527,32 @@ btnToggleCam.addEventListener('click', () => {
 });
 
 btnPulse.addEventListener('click', () => {
+  if (inHub) {
+    if (flareCooldown <= 0) {
+      flareCooldown = 5.0;
+      expedition.fireFlare();
+      audio.play('pulse');
+      termHint.textContent = '已施放森林照明彈！迷霧前方的古林閘門已暫時照亮。';
+    }
+    return;
+  }
   if (stageManager.triggerPulse()) {
     audio.play('pulse');
     renderer.triggerPulseWave();
   }
 });
 
-window.addEventListener('resize', () => renderer.resize());
+window.addEventListener('resize', () => {
+  renderer.resize();
+  expedition.resize();
+});
 
 // Main Loop
 function tick(now) {
   const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
   lastFrameTime = now;
+
+  if (flareCooldown > 0) flareCooldown = Math.max(0, flareCooldown - dt);
 
   let hands = gestureEngine.getSnapshot();
   if (inputMode === 'camera') {
@@ -467,17 +564,70 @@ function tick(now) {
     hands = gestureEngine.updateFromMouse(mouseState);
   }
 
-  let telemetry = { progress: 0, tension: 0, resonance: 0.2, hint: '', events: [] };
-  if (!inHub) {
-    telemetry = stageManager.update(dt, hands);
+  if (inHub) {
+    const wasWalking = expedition.isWalking;
+    expedition.update(dt);
+    if (wasWalking && !expedition.isWalking) {
+      updateExpeditionTerminal();
+    }
 
-    // Trigger audio & particle cues
+    // Project 3D anchors onto 2D HUD markers
+    const anchors = expedition.getProjectedAnchors();
+    if (anchors.footprint.visible && !expedition.isWalking) {
+      btnFootprint.style.display = 'block';
+      btnFootprint.style.left = `${anchors.footprint.x}px`;
+      btnFootprint.style.top = `${anchors.footprint.y + 42}px`;
+
+      footprintGhost.style.display = 'block';
+      footprintGhost.style.left = `${anchors.footprint.x + 76}px`;
+      footprintGhost.style.top = `${anchors.footprint.y + 72}px`;
+    } else {
+      btnFootprint.style.display = 'none';
+      footprintGhost.style.display = 'none';
+    }
+
+    anchors.gates.forEach((ga, idx) => {
+      const btn = gateBadgeButtons[idx];
+      // Show badge only for immediate nearby gate inside the clear viewport safe zone
+      const distT = Math.abs(expedition.gateTs[idx] - expedition.currentT);
+      const inSafeZone = ga.y > 145 && ga.y < window.innerHeight - 135;
+      if (ga.visible && distT < 0.14 && inSafeZone) {
+        btn.style.display = 'block';
+        btn.style.left = `${ga.x}px`;
+        btn.style.top = `${ga.y}px`;
+      } else {
+        btn.style.display = 'none';
+      }
+    });
+
+    // Bottom status bar in Explorer style (matching screenshot!)
+    const nextStage = stageManager.stages[stageManager.getNextPlayableIndex()];
+    stripStage.innerHTML = `FOREST RIDGE <strong>${nextStage.id}</strong>`;
+    stripMode.innerHTML = `STEPS <strong>${expedition.stepsCount}</strong>`;
+    stripHands.innerHTML = `DEPTH <strong>${expedition.getDistanceMeters()}m</strong>`;
+    stripTime.innerHTML = `CLEARED <strong>${stageManager.clearedIds.size} / ${stageManager.stages.length}</strong>`;
+
+    // Telemetry bars show lantern energy / forest echo while exploring
+    const litCount = Math.max(2, Math.round((stageManager.clearedIds.size / stageManager.stages.length) * 10));
+    tensionSegments.forEach((seg, idx) => seg.classList.toggle('lit', idx < litCount));
+    renderer.renderWaveform(expedition.isWalking ? 0.72 : 0.45, expedition.isWalking ? 0.6 : 0.2);
+    if (inputMode === 'camera') renderer.renderHandCam(hands);
+
+    if (flareCooldown > 0) {
+      btnPulse.disabled = true;
+      pulseLabel.textContent = `${Math.ceil(flareCooldown)}s`;
+    } else {
+      btnPulse.disabled = false;
+      pulseLabel.textContent = 'FLARE';
+    }
+  } else {
+    const telemetry = stageManager.update(dt, hands);
+
     for (const ev of telemetry.events ?? []) {
       audio.play(ev);
       if (ev === 'unlock') renderer.triggerBurst();
     }
 
-    // Stage transition detection
     if (stageManager.stageState !== lastStageState) {
       lastStageState = stageManager.stageState;
       if (lastStageState === 'stage-clear' || lastStageState === 'all-clear') {
@@ -485,35 +635,34 @@ function tick(now) {
         setTimeout(() => showStageClearModal(lastStageState === 'all-clear'), 650);
       }
     }
+
+    if (telemetry.hint) termHint.textContent = telemetry.hint;
+    const litCount = Math.round((telemetry.tension ?? 0) * 10);
+    tensionSegments.forEach((seg, idx) => seg.classList.toggle('lit', idx < litCount));
+
+    const lTag = hands.left.present ? hands.left.gestureLabel : '--';
+    const rTag = hands.right.present ? hands.right.gestureLabel : '--';
+    stripHands.innerHTML = `HANDS <strong>L:${lTag} R:${rTag}</strong>`;
+    stripTime.innerHTML = `TIME <strong>${formatTime(stageManager.stageElapsed)}</strong>`;
+
+    if (stageManager.pulseCooldown > 0) {
+      btnPulse.disabled = true;
+      pulseLabel.textContent = `${Math.ceil(stageManager.pulseCooldown)}s`;
+    } else {
+      btnPulse.disabled = false;
+      pulseLabel.textContent = 'PULSE';
+    }
+
+    renderer.renderMain(dt, stageManager, hands);
+    if (inputMode === 'camera') renderer.renderHandCam(hands);
+    renderer.renderWaveform(telemetry.resonance ?? 0.2, telemetry.tension ?? 0);
   }
-
-  // Update HUD text & bars
-  if (telemetry.hint) termHint.textContent = telemetry.hint;
-  const litCount = Math.round((telemetry.tension ?? 0) * 10);
-  tensionSegments.forEach((seg, idx) => seg.classList.toggle('lit', idx < litCount));
-
-  const lTag = hands.left.present ? hands.left.gestureLabel : '--';
-  const rTag = hands.right.present ? hands.right.gestureLabel : '--';
-  stripHands.innerHTML = `HANDS <strong>L:${lTag} R:${rTag}</strong>`;
-  stripTime.innerHTML = `TIME <strong>${formatTime(stageManager.stageElapsed)}</strong>`;
-
-  if (stageManager.pulseCooldown > 0) {
-    btnPulse.disabled = true;
-    pulseLabel.textContent = `${Math.ceil(stageManager.pulseCooldown)}s`;
-  } else {
-    btnPulse.disabled = false;
-    pulseLabel.textContent = 'PULSE';
-  }
-
-  // Render canvases
-  renderer.renderMain(dt, stageManager, hands);
-  if (inputMode === 'camera') renderer.renderHandCam(hands);
-  renderer.renderWaveform(telemetry.resonance ?? 0.2, telemetry.tension ?? 0);
 
   requestAnimationFrame(tick);
 }
 
 renderer.resize();
+expedition.resize();
 syncStageUI();
 openHub();
 requestAnimationFrame(tick);

@@ -34,11 +34,280 @@ body {
   height: 100vh;
 }
 
-/* Fullscreen game stage */
+/* Fullscreen 3D Forest Expedition Canvas */
+#expeditionCanvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  z-index: 0;
+}
+
+/* Fullscreen 2D Mechanical Lock Overlay Canvas */
 #stageCanvas {
   position: fixed;
   inset: 0;
   display: block;
+  z-index: 4;
+  transition: opacity 0.35s ease;
+}
+
+#stageCanvas.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 3D-Projected Interactive Expedition Markers (Footprint TAP + Gate Badges) */
+.expedition-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 14;
+}
+
+.expedition-overlay[hidden] {
+  display: none;
+}
+
+.footprint-btn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 68px;
+  height: 112px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  filter: drop-shadow(0 0 12px rgba(110, 231, 183, 0.7));
+  transition: transform 0.2s ease, filter 0.2s ease;
+  animation: footBob 2.2s ease-in-out infinite;
+}
+
+.footprint-btn:hover {
+  transform: translate(-50%, -54%) scale(1.08);
+  filter: drop-shadow(0 0 20px rgba(74, 222, 128, 0.95));
+}
+
+.footprint-btn svg {
+  width: 100%;
+  height: 100%;
+}
+
+.footprint-ghost {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(12deg);
+  width: 58px;
+  height: 98px;
+  opacity: 0.32;
+  pointer-events: none;
+}
+
+@keyframes footBob {
+  0%, 100% { transform: translate(-50%, -50%); }
+  50% { transform: translate(-50%, -55%); }
+}
+
+.gate-badge {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  background: rgba(5, 18, 14, 0.82);
+  border: 1px solid rgba(94, 234, 212, 0.4);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--mint);
+  cursor: pointer;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.gate-badge:hover:not(:disabled) {
+  transform: translate(-50%, -108%) scale(1.05);
+  border-color: var(--emerald);
+  color: var(--text);
+}
+
+.gate-badge.current {
+  border-color: var(--amber);
+  color: #fef3c7;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.45);
+}
+
+.gate-badge.cleared {
+  border-color: var(--emerald);
+  color: #bbf7d0;
+}
+
+.gate-badge.locked {
+  opacity: 0.48;
+  cursor: not-allowed;
+  border-color: rgba(148, 163, 184, 0.25);
+  color: rgba(203, 213, 225, 0.55);
+}
+
+/* Compact Floating Bottom Linear Expedition Strip (tucked cleanly at bottom, never covering center 3D scene) */
+.expedition-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+  width: min(560px, calc(100vw - 410px));
+}
+
+.expedition-dock[hidden] {
+  display: none;
+}
+
+.dock-bar {
+  width: 100%;
+  background: rgba(5, 16, 13, 0.74);
+  border: 1px solid rgba(94, 234, 212, 0.28);
+  border-radius: 10px;
+  padding: 7px 12px 6px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+}
+
+.dock-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.dock-controls {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.mini-pill {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(94, 234, 212, 0.28);
+  background: rgba(6, 22, 17, 0.7);
+  color: var(--mint);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mini-pill.active {
+  border-color: var(--emerald);
+  background: rgba(74, 222, 128, 0.22);
+  color: var(--text);
+}
+
+.mini-pill.danger {
+  border-color: rgba(251, 113, 133, 0.32);
+  color: #fda4af;
+}
+
+.dock-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.dock-node-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dock-node-wrap:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: calc(50% + 14px);
+  width: calc(100% - 28px);
+  height: 2.5px;
+  border-radius: 2px;
+  background: rgba(140, 160, 150, 0.24);
+  z-index: 0;
+}
+
+.dock-node-wrap.cleared:not(:last-child)::after {
+  background: linear-gradient(90deg, var(--emerald), #5eead4);
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.65);
+}
+
+.dock-node {
+  position: relative;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(168, 132, 64, 0.55);
+  background: #141c19;
+  color: #d9c38c;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.dock-node:hover:not(:disabled) {
+  transform: scale(1.14);
+}
+
+.dock-node.cleared {
+  border-color: var(--emerald);
+  background: #123322;
+  color: #bbf7d0;
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.45);
+}
+
+.dock-node.current {
+  border-color: var(--amber);
+  color: #fef3c7;
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.6);
+  animation: nodePulse 2s ease-in-out infinite;
+}
+
+.dock-node.locked {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.dock-node-label {
+  margin-top: 2px;
+  font-size: 9px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+  .expedition-dock {
+    left: 18px;
+    top: 122px;
+    bottom: auto;
+    transform: none;
+    width: min(440px, calc(100vw - 88px));
+  }
+  .dock-top span {
+    display: none;
+  }
 }
 
 /* Subtle scanline film overlay */
@@ -229,8 +498,8 @@ body {
 .handcam-widget {
   position: absolute;
   right: 18px;
-  bottom: 44px;
-  width: 244px;
+  bottom: 40px;
+  width: clamp(184px, 20vw, 240px);
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   border-radius: 8px;

@@ -1,0 +1,876 @@
+import * as THREE from 'three';
+
+function createNoiseBumpTexture() {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 90 + Math.floor(Math.random() * 130);
+    img.data[i] = v;
+    img.data[i + 1] = v;
+    img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(16, 32);
+  return tex;
+}
+
+function createGlowSpriteTexture(innerColor, outerColor) {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
+  g.addColorStop(0, innerColor);
+  g.addColorStop(0.32, outerColor);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(c);
+}
+
+// Deterministic pseudo-random helper so the forest layout is reproducible and balanced
+function mulberry32(seed) {
+  let a = seed;
+  return function rand() {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export class ForestExpeditionScene {
+  constructor(canvas, stages) {
+    this.canvas = canvas;
+    this.stages = stages;
+    this.active = true;
+    this.time = 0;
+
+    // Renderer
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.18;
+
+    // Scene + Deep Misty Forest Fog (matching atmospheric dark screenshot)
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x050a09);
+    this.scene.fog = new THREE.FogExp2(0x060c0a, 0.025);
+
+    // Camera (3/4 oblique elevated perspective making ridge run bottom-left -> top-right)
+    this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.5, 160);
+
+    // Cool moonlight + misty forest fill so 3D slopes, trees, and brass gates have rich depth
+    const hemi = new THREE.HemisphereLight(0x4b7f72, 0x08100d, 0.95);
+    this.scene.add(hemi);
+
+    const moon = new THREE.DirectionalLight(0x7ab8aa, 0.78);
+    moon.position.set(-22, 32, 14);
+    moon.castShadow = false;
+    this.scene.add(moon);
+
+    // Winding forest ridge spline
+    this.curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.0, 0.0, 12),
+      new THREE.Vector3(-1.4, 0.35, -2),
+      new THREE.Vector3(1.8, 0.7, -16),
+      new THREE.Vector3(-1.2, 1.15, -31),
+      new THREE.Vector3(2.2, 1.55, -46),
+      new THREE.Vector3(-0.6, 1.9, -62),
+      new THREE.Vector3(1.5, 2.3, -78),
+      new THREE.Vector3(0.2, 2.6, -94),
+    ]);
+
+    // Gate positions along spline t (7 stages)
+    this.gateTs = this.stages.map((_, i) => 0.11 + (i / (this.stages.length - 1)) * 0.78);
+    this.standOffsetT = 0.045; // adventurer stands just in front of a gate
+
+    // Build 3D world
+    this.bumpTex = createNoiseBumpTexture();
+    this.lanternGlowTex = createGlowSpriteTexture('rgba(255, 240, 190, 0.95)', 'rgba(251, 191, 36, 0.35)');
+    this.emeraldGlowTex = createGlowSpriteTexture('rgba(167, 243, 208, 0.95)', 'rgba(52, 211, 153, 0.32)');
+
+    this._buildTerrain();
+    this._buildForestProps();
+    this._buildGates();
+    this._buildAdventurer();
+    this._buildFireflies();
+    this._buildFlare();
+
+    // Adventurer navigation state
+    this.currentT = Math.max(0.03, this.gateTs[0] - this.standOffsetT);
+    this.targetT = this.currentT;
+    this.isWalking = false;
+    this.onArriveCallback = null;
+    this.stepsCount = 0;
+    this._stepAccum = 0;
+
+    // Smooth camera tracking + subtle pointer parallax
+    const initPos = this.curve.getPointAt(this.currentT);
+    this.camFocus = initPos.clone();
+    this.pointer = { x: 0, y: 0 };
+    this.raycaster = new THREE.Raycaster();
+    this.hoveredStageIndex = -1;
+
+    this._placeAdventurerAt(this.currentT, 0);
+    this._updateCamera(1);
+  }
+
+  _sampleRidgeCenter(z) {
+    // Approximate spline X and Y for a given world Z (z goes from 12 down to -94)
+    const t = THREE.MathUtils.clamp((12 - z) / 106, 0, 1);
+    return this.curve.getPointAt(t);
+  }
+
+  _buildTerrain() {
+    const width = 56;
+    const length = 122;
+    const segW = 92;
+    const segL = 175;
+    const geom = new THREE.PlaneGeometry(width, length, segW, segL);
+    geom.rotateX(-Math.PI / 2);
+    // Shift Z so terrain covers z = +18 to z = -104
+    geom.translate(0, 0, -43);
+
+    const pos = geom.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    const cRidge = new THREE.Color(0x2f3e38);
+    const cMoss = new THREE.Color(0x213d2e);
+    const cRavine = new THREE.Color(0x0b1210);
+    const tmp = new THREE.Color();
+
+    for (let i = 0; i < pos.count; i += 1) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const center = this._sampleRidgeCenter(z);
+      const dx = Math.abs(x - center.x);
+
+      // Organic craggy rock noise
+      const n1 = Math.sin(x * 0.65 + z * 0.42) * Math.cos(z * 0.28 - x * 0.31);
+      const n2 = Math.sin(x * 1.9 - z * 1.45) * 0.35;
+      const rockBump = (n1 * 0.42 + n2 * 0.28);
+
+      let y = center.y;
+      if (dx < 2.2) {
+        // Walkable rocky causeway ridge
+        y += rockBump * 0.16;
+        tmp.copy(cRidge).lerp(cMoss, Math.max(0, n1 * 0.55));
+      } else {
+        // Steep atmospheric slopes dropping into misty forest chasm
+        const edge = dx - 2.2;
+        const drop = Math.min(8.5, Math.pow(edge, 1.32) * 0.58);
+        const crag = Math.sin(z * 0.55 + x * 0.9) * Math.min(1.4, edge * 0.22);
+        y += -drop + rockBump * 0.85 + crag;
+        const tDrop = THREE.MathUtils.clamp(edge / 6.5, 0, 1);
+        tmp.copy(cMoss).lerp(cRavine, tDrop);
+      }
+
+      pos.setY(i, y);
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
+    }
+
+    geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geom.computeVertexNormals();
+
+    const mat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.92,
+      metalness: 0.08,
+      bumpMap: this.bumpTex,
+      bumpScale: 0.24,
+      flatShading: true,
+    });
+
+    const terrain = new THREE.Mesh(geom, mat);
+    terrain.receiveShadow = true;
+    this.scene.add(terrain);
+
+    // Subtle stepping stones along the center of the ridge
+    const stoneMat = new THREE.MeshStandardMaterial({
+      color: 0x2d3a34,
+      roughness: 0.88,
+      metalness: 0.15,
+      flatShading: true,
+    });
+    const rand = mulberry32(101);
+    for (let i = 0; i < 65; i += 1) {
+      const t = 0.03 + (i / 65) * 0.9;
+      const pt = this.curve.getPointAt(t);
+      const stone = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45 + rand() * 0.35, 0.55 + rand() * 0.35, 0.14, 6),
+        stoneMat,
+      );
+      stone.position.set(pt.x + (rand() - 0.5) * 0.9, pt.y + 0.04, pt.z);
+      stone.rotation.y = rand() * Math.PI;
+      stone.receiveShadow = true;
+      this.scene.add(stone);
+    }
+  }
+
+  _buildForestProps() {
+    const rand = mulberry32(404);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x1a1c19, roughness: 0.96, flatShading: true });
+    const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x0e2219, roughness: 0.9, flatShading: true });
+    const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x143022, roughness: 0.88, flatShading: true });
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x232c28, roughness: 0.92, flatShading: true });
+    const glowFloraMat = new THREE.MeshBasicMaterial({ color: 0x6ee7b7 });
+    const glowAmberMat = new THREE.MeshBasicMaterial({ color: 0xfcd34d });
+
+    // Ancient tall forest trees along both flanks of the ridge
+    for (let i = 0; i < 110; i += 1) {
+      const t = rand();
+      const center = this.curve.getPointAt(t);
+      const side = rand() > 0.5 ? 1 : -1;
+      const dist = 3.6 + rand() * 14.5;
+      const x = center.x + side * dist;
+      const z = center.z + (rand() - 0.5) * 3;
+      const drop = Math.min(6.2, Math.pow(Math.max(0, dist - 2.2), 1.25) * 0.48);
+      const baseY = center.y - drop - 0.2;
+
+      const tree = new THREE.Group();
+      const scale = 0.75 + rand() * 1.15;
+      const trunkH = 3.2 * scale;
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14 * scale, 0.32 * scale, trunkH, 6),
+        trunkMat,
+      );
+      trunk.position.y = trunkH * 0.5;
+      trunk.rotation.z = (rand() - 0.5) * 0.14;
+      tree.add(trunk);
+
+      // 3 layered dark pine/ancient forest canopy tiers
+      for (let tier = 0; tier < 3; tier += 1) {
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry((1.85 - tier * 0.42) * scale, (2.4 - tier * 0.3) * scale, 6),
+          tier % 2 === 0 ? leafMat1 : leafMat2,
+        );
+        cone.position.y = trunkH * 0.78 + tier * 1.15 * scale;
+        cone.rotation.y = rand() * Math.PI;
+        tree.add(cone);
+      }
+
+      tree.position.set(x, baseY, z);
+      this.scene.add(tree);
+    }
+
+    // Craggy mossy boulders & glowing teal-mint bioluminescent fungi along the ridge edges
+    // (Matching the subtle glowing cyan dots on dark rocks in the reference screenshot!)
+    for (let i = 0; i < 130; i += 1) {
+      const t = 0.02 + rand() * 0.94;
+      const center = this.curve.getPointAt(t);
+      const side = rand() > 0.5 ? 1 : -1;
+      const dist = 1.65 + rand() * 2.5;
+      const x = center.x + side * dist;
+      const z = center.z + (rand() - 0.5) * 1.6;
+      const y = center.y - Math.max(0, dist - 2.1) * 0.32;
+
+      if (rand() > 0.35) {
+        const r = 0.25 + rand() * 0.55;
+        const boulder = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockMat);
+        boulder.position.set(x, y + r * 0.28, z);
+        boulder.scale.set(1.2, 0.72, 1.0);
+        boulder.rotation.set(rand() * 2, rand() * 2, rand() * 2);
+        boulder.receiveShadow = true;
+        this.scene.add(boulder);
+      }
+
+      // Bioluminescent mushroom/spore cluster
+      if (rand() > 0.38) {
+        const clusterCount = 2 + Math.floor(rand() * 4);
+        for (let k = 0; k < clusterCount; k += 1) {
+          const cap = new THREE.Mesh(
+            new THREE.SphereGeometry(0.055 + rand() * 0.045, 6, 5),
+            rand() > 0.85 ? glowAmberMat : glowFloraMat,
+          );
+          cap.position.set(
+            x + (rand() - 0.5) * 0.5,
+            y + 0.14 + rand() * 0.12,
+            z + (rand() - 0.5) * 0.5,
+          );
+          this.scene.add(cap);
+        }
+      }
+    }
+  }
+
+  _buildGates() {
+    this.gates = [];
+    const pillarMat = new THREE.MeshStandardMaterial({
+      color: 0x26312d,
+      roughness: 0.78,
+      metalness: 0.45,
+      flatShading: true,
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xa6833f,
+      roughness: 0.42,
+      metalness: 0.82,
+    });
+    const doorMat = new THREE.MeshStandardMaterial({
+      color: 0x1d2623,
+      roughness: 0.62,
+      metalness: 0.72,
+    });
+    const vineMat = new THREE.MeshStandardMaterial({
+      color: 0x1d4728,
+      roughness: 0.9,
+    });
+
+    this.stages.forEach((stage, idx) => {
+      const t = this.gateTs[idx];
+      const pt = this.curve.getPointAt(t);
+      const tangent = this.curve.getTangentAt(t);
+      const angleY = Math.atan2(tangent.x, tangent.z);
+
+      const group = new THREE.Group();
+      group.position.copy(pt);
+      group.rotation.y = angleY;
+
+      // Left & right weathered steel-stone pillars
+      const pillarGeom = new THREE.BoxGeometry(0.68, 3.6, 0.78);
+      const leftPillar = new THREE.Mesh(pillarGeom, pillarMat);
+      leftPillar.position.set(-1.75, 1.75, 0);
+      leftPillar.castShadow = true;
+      leftPillar.receiveShadow = true;
+      group.add(leftPillar);
+
+      const rightPillar = new THREE.Mesh(pillarGeom, pillarMat);
+      rightPillar.position.set(1.75, 1.75, 0);
+      rightPillar.castShadow = true;
+      rightPillar.receiveShadow = true;
+      group.add(rightPillar);
+
+      // Overhead heavy mechanical arch beam
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.58, 0.92), pillarMat);
+      lintel.position.set(0, 3.65, 0);
+      lintel.castShadow = true;
+      group.add(lintel);
+
+      // Brass trim bands & creeping vines on archway
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(4.62, 0.12, 0.98), brassMat);
+      trim.position.set(0, 3.36, 0);
+      group.add(trim);
+
+      const vineArc = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.08, 6, 14, Math.PI), vineMat);
+      vineArc.position.set(-0.9, 3.35, 0.45);
+      vineArc.rotation.z = -0.35;
+      group.add(vineArc);
+
+      // Sliding heavy steel barrier doors (left + right halves)
+      const doorGeom = new THREE.BoxGeometry(1.42, 3.25, 0.28);
+      const leftDoor = new THREE.Mesh(doorGeom, doorMat);
+      leftDoor.position.set(-0.72, 1.62, 0);
+      group.add(leftDoor);
+
+      const rightDoor = new THREE.Mesh(doorGeom, doorMat);
+      rightDoor.position.set(0.72, 1.62, 0);
+      group.add(rightDoor);
+
+      // Central rotating 3D brass lock wheel mounted facing the approaching adventurer
+      const wheelGroup = new THREE.Group();
+      wheelGroup.position.set(0, 1.65, -0.24);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.09, 8, 18), brassMat);
+      wheelGroup.add(rim);
+      for (let s = 0; s < 4; s += 1) {
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.08, 0.08), brassMat);
+        spoke.rotation.z = (s * Math.PI) / 4;
+        wheelGroup.add(spoke);
+      }
+      const coreMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+      const coreGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), coreMat);
+      wheelGroup.add(coreGem);
+      group.add(wheelGroup);
+
+      // Move gate point light slightly toward the adventurer side so it glints off the brass wheel
+      const gateLight = new THREE.PointLight(0xfbbf24, 2.4, 10, 1.7);
+      gateLight.position.set(0, 2.3, -0.95);
+      group.add(gateLight);
+
+      // Top beacon crystal
+      const beaconMat = new THREE.MeshBasicMaterial({ color: 0x5eead4 });
+      const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), beaconMat);
+      beacon.position.set(0, 4.25, 0);
+      group.add(beacon);
+
+      const glowSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.emeraldGlowTex,
+          color: 0xfbbf24,
+          transparent: true,
+          opacity: 0.75,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      glowSprite.scale.set(2.2, 2.2, 1);
+      glowSprite.position.set(0, 4.25, 0);
+      group.add(glowSprite);
+
+      // Invisible click hitbox covering the gate
+      const hitMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 4.4, 2.2),
+        new THREE.MeshBasicMaterial({ visible: false }),
+      );
+      hitMesh.position.set(0, 2.0, 0);
+      hitMesh.userData.stageIndex = idx;
+      group.add(hitMesh);
+
+      this.scene.add(group);
+      this.gates.push({
+        stageIndex: idx,
+        stageId: stage.id,
+        t,
+        group,
+        leftDoor,
+        rightDoor,
+        wheelGroup,
+        coreMat,
+        beaconMat,
+        glowSprite,
+        gateLight,
+        hitMesh,
+        openProgress: 0,
+        targetOpen: 0,
+        state: 'locked', // 'cleared' | 'current' | 'locked'
+      });
+    });
+  }
+
+  _buildAdventurer() {
+    const hero = new THREE.Group();
+
+    const cloakMat = new THREE.MeshStandardMaterial({ color: 0x3b4a3e, roughness: 0.85, flatShading: true });
+    const coatMat = new THREE.MeshStandardMaterial({ color: 0x733a2c, roughness: 0.82, flatShading: true });
+    const packMat = new THREE.MeshStandardMaterial({ color: 0x5c4328, roughness: 0.88, flatShading: true });
+    const bootMat = new THREE.MeshStandardMaterial({ color: 0x241d17, roughness: 0.9 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xdab392, roughness: 0.75 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af5e, roughness: 0.35, metalness: 0.85 });
+
+    // Legs (pivoted at hip for walking stride)
+    this.leftLeg = new THREE.Group();
+    this.leftLeg.position.set(-0.14, 0.62, 0);
+    const legMeshL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.2), bootMat);
+    legMeshL.position.y = -0.31;
+    legMeshL.castShadow = true;
+    this.leftLeg.add(legMeshL);
+    hero.add(this.leftLeg);
+
+    this.rightLeg = new THREE.Group();
+    this.rightLeg.position.set(0.14, 0.62, 0);
+    const legMeshR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.2), bootMat);
+    legMeshR.position.y = -0.31;
+    legMeshR.castShadow = true;
+    this.rightLeg.add(legMeshR);
+    hero.add(this.rightLeg);
+
+    // Body group (for walking bob)
+    this.heroBody = new THREE.Group();
+    hero.add(this.heroBody);
+
+    // Expedition coat torso
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.78, 7), coatMat);
+    torso.position.y = 0.98;
+    torso.castShadow = true;
+    this.heroBody.add(torso);
+
+    // Forest cloak shoulders
+    const cape = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.56, 7), cloakMat);
+    cape.position.y = 1.24;
+    cape.castShadow = true;
+    this.heroBody.add(cape);
+
+    // Explorer backpack
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.46, 0.24), packMat);
+    pack.position.set(0, 1.08, -0.26);
+    pack.castShadow = true;
+    this.heroBody.add(pack);
+
+    // Head + explorer hood/hat
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 8, 8), skinMat);
+    head.position.y = 1.56;
+    head.castShadow = true;
+    this.heroBody.add(head);
+
+    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.06, 8), cloakMat);
+    hatBrim.position.y = 1.68;
+    this.heroBody.add(hatBrim);
+
+    const hatTop = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.28, 7), cloakMat);
+    hatTop.position.y = 1.84;
+    this.heroBody.add(hatTop);
+
+    // Right arm holding glowing golden lantern forward (matching the bright lantern in screenshot!)
+    this.lanternArm = new THREE.Group();
+    this.lanternArm.position.set(0.32, 1.24, 0.1);
+    const armMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.48), coatMat);
+    armMesh.position.set(0, -0.05, 0.22);
+    this.lanternArm.add(armMesh);
+
+    const lanternFrame = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.24, 6), brassMat);
+    lanternFrame.position.set(0, -0.18, 0.46);
+    this.lanternArm.add(lanternFrame);
+
+    const lanternFlame = new THREE.Mesh(
+      new THREE.SphereGeometry(0.085, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfff3c4 }),
+    );
+    lanternFlame.position.set(0, -0.18, 0.46);
+    this.lanternArm.add(lanternFlame);
+
+    // Warm golden volumetric halo around lantern
+    this.lanternHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.lanternGlowTex,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    this.lanternHalo.scale.set(2.4, 2.4, 1);
+    this.lanternHalo.position.set(0, -0.16, 0.48);
+    this.lanternArm.add(this.lanternHalo);
+
+    // Real dynamic warm golden lantern light casting shadows across mossy rocks & gates!
+    this.lanternLight = new THREE.PointLight(0xffd275, 26, 26, 1.35);
+    this.lanternLight.position.set(0, 0.25, 0.65);
+    this.lanternLight.castShadow = true;
+    this.lanternLight.shadow.mapSize.width = 512;
+    this.lanternLight.shadow.mapSize.height = 512;
+    this.lanternArm.add(this.lanternLight);
+
+    this.heroBody.add(this.lanternArm);
+
+    hero.scale.setScalar(1.18);
+    this.adventurer = hero;
+    this.scene.add(hero);
+  }
+
+  _buildFireflies() {
+    const count = 220;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const rand = mulberry32(777);
+    const cMint = new THREE.Color(0x6ee7b7);
+    const cGold = new THREE.Color(0xfbbf24);
+
+    for (let i = 0; i < count; i += 1) {
+      const t = rand();
+      const pt = this.curve.getPointAt(t);
+      positions[i * 3] = pt.x + (rand() - 0.5) * 18;
+      positions[i * 3 + 1] = pt.y + 0.5 + rand() * 5.2;
+      positions[i * 3 + 2] = pt.z + (rand() - 0.5) * 8;
+      const c = rand() > 0.65 ? cGold : cMint;
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const mat = new THREE.PointsMaterial({
+      size: 0.24,
+      map: this.emeraldGlowTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    this.fireflies = new THREE.Points(geom, mat);
+    this.scene.add(this.fireflies);
+  }
+
+  _buildFlare() {
+    // Interactive 3D forest flare light triggered by the bottom-left FLARE/PULSE button!
+    this.flareTimer = 0;
+    this.flareLight = new THREE.PointLight(0x5eead4, 0, 32, 1.3);
+    this.scene.add(this.flareLight);
+
+    this.flareSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.emeraldGlowTex,
+        color: 0x6ee7b7,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    this.flareSprite.scale.set(4.5, 4.5, 1);
+    this.scene.add(this.flareSprite);
+  }
+
+  fireFlare() {
+    this.flareTimer = 4.0;
+    const aheadT = Math.min(0.96, this.currentT + 0.11);
+    const pos = this.curve.getPointAt(aheadT);
+    this.flareLight.position.set(pos.x, pos.y + 3.2, pos.z);
+    this.flareSprite.position.copy(this.flareLight.position);
+  }
+
+  syncProgress(clearedIds, nextIndex, { animateWalkFromIndex = null } = {}) {
+    this.gates.forEach((g, idx) => {
+      const cleared = clearedIds.has(g.stageId);
+      const isNext = idx === nextIndex;
+      g.state = cleared ? 'cleared' : isNext ? 'current' : 'locked';
+      g.targetOpen = cleared ? 1 : 0;
+
+      if (cleared) {
+        g.coreMat.color.setHex(0x4ade80);
+        g.beaconMat.color.setHex(0x4ade80);
+        g.glowSprite.material.color.setHex(0x4ade80);
+        g.gateLight.color.setHex(0x4ade80);
+        g.gateLight.intensity = 2.6;
+      } else if (isNext) {
+        g.coreMat.color.setHex(0xfbbf24);
+        g.beaconMat.color.setHex(0x5eead4);
+        g.glowSprite.material.color.setHex(0xfbbf24);
+        g.gateLight.color.setHex(0xfbbf24);
+        g.gateLight.intensity = 3.4;
+      } else {
+        g.coreMat.color.setHex(0x4b5563);
+        g.beaconMat.color.setHex(0x2dd4bf);
+        g.glowSprite.material.color.setHex(0x134e4a);
+        g.gateLight.color.setHex(0x2dd4bf);
+        g.gateLight.intensity = 0.8;
+      }
+    });
+
+    const destT = Math.max(0.03, this.gateTs[nextIndex] - this.standOffsetT);
+
+    if (animateWalkFromIndex !== null && animateWalkFromIndex !== nextIndex) {
+      // Snap adventurer to the gate just cleared, then visibly walk forward through the opened gate!
+      const startT = Math.max(0.03, this.gateTs[animateWalkFromIndex] - this.standOffsetT);
+      this.currentT = startT;
+      this._placeAdventurerAt(this.currentT, 0);
+      this.targetT = destT;
+      this.isWalking = true;
+      this.onArriveCallback = null;
+    } else if (!this.isWalking) {
+      this.currentT = destT;
+      this.targetT = destT;
+      this._placeAdventurerAt(this.currentT, 0);
+      this.camFocus.copy(this.curve.getPointAt(this.currentT));
+    }
+  }
+
+  walkToStage(stageIndex, onArrive = null) {
+    const destT = Math.max(0.03, this.gateTs[stageIndex] - this.standOffsetT);
+    if (Math.abs(destT - this.currentT) < 0.008) {
+      this.isWalking = false;
+      if (onArrive) onArrive();
+      return;
+    }
+    this.targetT = destT;
+    this.isWalking = true;
+    this.onArriveCallback = onArrive;
+  }
+
+  _placeAdventurerAt(t, walkPhase) {
+    const pos = this.curve.getPointAt(t);
+    const ahead = this.curve.getPointAt(Math.min(0.999, t + 0.01));
+    this.adventurer.position.set(pos.x, pos.y + 0.06, pos.z);
+    this.adventurer.lookAt(ahead.x, pos.y + 0.06, ahead.z);
+
+    if (walkPhase > 0) {
+      const swing = Math.sin(walkPhase) * 0.65;
+      this.leftLeg.rotation.x = swing;
+      this.rightLeg.rotation.x = -swing;
+      this.heroBody.position.y = Math.abs(Math.sin(walkPhase)) * 0.1;
+      this.lanternArm.rotation.x = Math.cos(walkPhase) * 0.15;
+    } else {
+      this.leftLeg.rotation.x *= 0.85;
+      this.rightLeg.rotation.x *= 0.85;
+      this.heroBody.position.y = Math.sin(this.time * 2.2) * 0.025;
+      this.lanternArm.rotation.x = Math.sin(this.time * 1.8) * 0.05;
+    }
+  }
+
+  _updateCamera(lerpFactor) {
+    const heroPos = this.adventurer.position;
+    this.camFocus.lerp(heroPos, lerpFactor);
+
+    // Elevated oblique angle -> ridge flows from bottom-left toward top-right (just like screenshot!)
+    const px = this.pointer.x * 1.1;
+    const py = this.pointer.y * 0.7;
+    const desiredCamPos = new THREE.Vector3(
+      this.camFocus.x - 12.2 + px,
+      this.camFocus.y + 12.6 - py,
+      this.camFocus.z + 13.4,
+    );
+    this.camera.position.lerp(desiredCamPos, lerpFactor);
+    this.camera.lookAt(
+      this.camFocus.x + 1.2,
+      this.camFocus.y + 0.9,
+      this.camFocus.z - 3.0,
+    );
+  }
+
+  setPointer(clientX, clientY) {
+    const nx = (clientX / window.innerWidth) * 2 - 1;
+    const ny = -(clientY / window.innerHeight) * 2 + 1;
+    this.pointer.x = nx;
+    this.pointer.y = ny;
+
+    if (!this.active) return -1;
+    this.raycaster.setFromCamera(new THREE.Vector2(nx, ny), this.camera);
+    const hits = this.raycaster.intersectObjects(this.gates.map((g) => g.hitMesh));
+    this.hoveredStageIndex = hits.length > 0 ? hits[0].object.userData.stageIndex : -1;
+    return this.hoveredStageIndex;
+  }
+
+  pickGateAt(clientX, clientY) {
+    const idx = this.setPointer(clientX, clientY);
+    return idx;
+  }
+
+  getProjectedAnchors() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const project = (worldPos) => {
+      const v = worldPos.clone().project(this.camera);
+      const visible = v.z > -1 && v.z < 1 && v.x > -1.15 && v.x < 1.15 && v.y > -1.15 && v.y < 1.15;
+      return {
+        x: (v.x * 0.5 + 0.5) * w,
+        y: (-v.y * 0.5 + 0.5) * h,
+        visible,
+      };
+    };
+
+    // Footprint prompt positioned slightly in front of the adventurer (matching screenshot's TAP footprint!)
+    const footT = Math.min(0.95, this.currentT + 0.025);
+    const footWorld = this.curve.getPointAt(footT);
+    footWorld.y += 0.1;
+
+    const gateAnchors = this.gates.map((g) => {
+      const top = g.group.position.clone();
+      top.y += 4.65;
+      return {
+        stageIndex: g.stageIndex,
+        stageId: g.stageId,
+        state: g.state,
+        ...project(top),
+      };
+    });
+
+    return {
+      footprint: project(footWorld),
+      gates: gateAnchors,
+    };
+  }
+
+  getDistanceMeters() {
+    return Math.round(this.currentT * 120);
+  }
+
+  resize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+  }
+
+  update(dt) {
+    if (!this.active) return;
+    this.time += dt;
+
+    // Lantern warm flicker
+    const flicker = 1 + Math.sin(this.time * 9.5) * 0.05 + Math.sin(this.time * 17.3) * 0.03;
+    this.lanternLight.intensity = 26 * flicker;
+    this.lanternHalo.scale.set(2.85 * flicker, 2.85 * flicker, 1);
+
+    // Adventurer walking along ridge spline
+    if (this.isWalking) {
+      const diff = this.targetT - this.currentT;
+      const speed = 0.068; // smooth atmospheric expedition pace
+      const step = Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
+      this.currentT += step;
+      this._stepAccum += Math.abs(step) * 260;
+      if (this._stepAccum >= 1) {
+        this.stepsCount += Math.floor(this._stepAccum);
+        this._stepAccum %= 1;
+      }
+      this._placeAdventurerAt(this.currentT, this.time * 10.5);
+
+      if (Math.abs(this.targetT - this.currentT) < 0.002) {
+        this.currentT = this.targetT;
+        this.isWalking = false;
+        this._placeAdventurerAt(this.currentT, 0);
+        const cb = this.onArriveCallback;
+        this.onArriveCallback = null;
+        if (cb) cb();
+      }
+    } else {
+      this._placeAdventurerAt(this.currentT, 0);
+    }
+
+    // Animate gate doors opening & brass gears spinning
+    for (const g of this.gates) {
+      g.openProgress += (g.targetOpen - g.openProgress) * Math.min(1, dt * 3.2);
+      const slide = g.openProgress * 1.18;
+      g.leftDoor.position.x = -0.72 - slide;
+      g.rightDoor.position.x = 0.72 + slide;
+      g.wheelGroup.position.x = slide * 1.05;
+      g.wheelGroup.rotation.z = g.state === 'cleared'
+        ? this.time * 0.9
+        : g.state === 'current'
+          ? Math.sin(this.time * 1.8) * 0.25
+          : 0;
+
+      if (g.state === 'current') {
+        const pulse = 0.8 + Math.sin(this.time * 3.4) * 0.25;
+        g.glowSprite.scale.set(2.5 * pulse, 2.5 * pulse, 1);
+        g.gateLight.intensity = 3.2 * pulse;
+      }
+    }
+
+    // Gentle firefly drift
+    const fPos = this.fireflies.geometry.attributes.position;
+    for (let i = 0; i < fPos.count; i += 1) {
+      const y = fPos.getY(i) + Math.sin(this.time * 1.4 + i) * dt * 0.16;
+      fPos.setY(i, y);
+    }
+    fPos.needsUpdate = true;
+
+    // Flare animation
+    if (this.flareTimer > 0) {
+      this.flareTimer = Math.max(0, this.flareTimer - dt);
+      const alpha = Math.min(1, this.flareTimer / 1.2);
+      this.flareLight.intensity = 28 * alpha;
+      this.flareSprite.material.opacity = 0.9 * alpha;
+      this.flareLight.position.y += dt * 0.25;
+      this.flareSprite.position.copy(this.flareLight.position);
+    } else {
+      this.flareLight.intensity = 0;
+      this.flareSprite.material.opacity = 0;
+    }
+
+    this._updateCamera(Math.min(1, dt * 4.2));
+    this.renderer.render(this.scene, this.camera);
+  }
+}

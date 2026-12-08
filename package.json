@@ -9,7 +9,8 @@
     "preview": "vite preview --host localhost --port 5174"
   },
   "dependencies": {
-    "@mediapipe/tasks-vision": "latest"
+    "@mediapipe/tasks-vision": "latest",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "vite": "latest"

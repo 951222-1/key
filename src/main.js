@@ -843,7 +843,7 @@ function renderDockAndBadges() {
   dockLine.querySelectorAll('.dock-node:not(:disabled)').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.id;
-      expedition.placeAtNode(id);
+      expedition.placeAtNode(id, stageManager);
       stageManager.markVisited(id);
       mazeControls.reset();
       updateHubUI();
@@ -885,6 +885,7 @@ function updateHubUI() {
   const pending = mazeControls.getPendingStatus(performance.now());
   const canTurnBack = isWalkingEdge || Boolean(curNode?.back);
   const missing = curNode ? stageManager.getMissingItems(curNode.id) : [];
+  const forwardTargetId = curNode ? stageManager.getForwardTarget(curNode.id) : null;
 
   btnTurnBack.hidden = !canTurnBack;
   btnTurnBack.classList.toggle('pending', pending?.type === 'back');
@@ -933,16 +934,21 @@ function updateHubUI() {
     indLeft.classList.add('lit');
     indRight.classList.add('lit');
   } else if (curNode.afterClearHint && stageManager.clearedIds.has(curNode.id)) {
+    const returningToMainRoute = curNode.id === 'C3' && forwardTargetId === curNode.nextFallback;
     setHubBriefing(curNode.afterClearHint, true);
-    termHint.textContent = curNode.next
-      ? '秘密通道已開啟！輪流點左／右食指（或滑鼠左右鍵）繼續前進。'
-      : '這條死路已探索完畢，請雙手食指同時敲兩下折返。';
-    walkGuideText.innerHTML = curNode.next
-      ? '✦ <strong>前方新通道已打開</strong>，繼續探索'
-      : '✦ 秘密道具已取得，請<strong>雙指齊敲×2 折返</strong>';
+    termHint.textContent = returningToMainRoute
+      ? '懷錶暗格仍缺共鳴楔；前進返回 J3，於岔路口右轉走主線，取得楔子後再折返。'
+      : forwardTargetId
+        ? '秘密通道已開啟！輪流點左／右食指（或滑鼠左右鍵）繼續前進。'
+        : '這條死路已探索完畢，請雙手食指同時敲兩下折返。';
+    walkGuideText.innerHTML = returningToMainRoute
+      ? '缺少 <strong>根系共鳴楔</strong>：前進返回 J3 主線，右轉繼續'
+      : forwardTargetId
+        ? '✦ <strong>前方新通道已打開</strong>，繼續探索'
+        : '✦ 秘密道具已取得，請<strong>雙指齊敲×2 折返</strong>';
     indLeft.classList.add('lit');
     indRight.classList.add('lit');
-  } else if (stageManager.clearedIds.has(curNode.id) && curNode.next) {
+  } else if (stageManager.clearedIds.has(curNode.id) && forwardTargetId) {
     setHubBriefing(curNode.storyClear || `【${curNode.name}】已通過，前方通道已開啟。`, true);
     termHint.textContent = `已完成【${curNode.name}】，交替踏步繼續前進。`;
     walkGuideText.innerHTML = `✓ <strong>${curNode.name}</strong> 已通過，繼續探索前方通道`;
@@ -1256,7 +1262,7 @@ function showStageClearModal(allClear, playVoice = true) {
   document.querySelector('#btnReplayAll')?.addEventListener('click', () => {
     stageManager.resetAllProgress();
     expedition.stepsCount = 0;
-    expedition.placeAtNode('START');
+    expedition.placeAtNode('START', stageManager);
     nextFoot = 'left';
     openHub();
     openIntroPrologue();
@@ -1510,7 +1516,7 @@ dockBtnReset.addEventListener('click', () => {
   if (confirm('確定要重置整場迷宮冒險進度、道具與小地圖，並從序幕重新開始嗎？')) {
     stageManager.resetAllProgress();
     expedition.stepsCount = 0;
-    expedition.placeAtNode('START');
+    expedition.placeAtNode('START', stageManager);
     nextFoot = 'left';
     openHub();
     openIntroPrologue();
@@ -1763,7 +1769,7 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
-expedition.placeAtNode(stageManager.currentNodeId);
+expedition.placeAtNode(stageManager.currentNodeId, stageManager);
 renderer.resize();
 expedition.resize();
 miniMap.resize();

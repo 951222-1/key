@@ -839,7 +839,7 @@ export class ForestExpeditionScene {
     return p;
   }
 
-  placeAtNode(nodeId) {
+  placeAtNode(nodeId, stageManager = null) {
     if (!this.nodeMap[nodeId]) return;
     this.atNodeId = nodeId;
     this.fromNodeId = nodeId;
@@ -852,8 +852,11 @@ export class ForestExpeditionScene {
     this.heroPos.copy(this._getStandPosition(nodeId));
 
     // Face toward next node (or toward gate/chest itself if uncleared)
-    if (node.next && this.nodeMap[node.next]) {
-      this.facingDir.copy(this._vec(this.nodeMap[node.next].pos)).sub(this.heroPos).setY(0).normalize();
+    const forwardTargetId = stageManager?.clearedIds?.has(nodeId)
+      ? stageManager.getForwardTarget(nodeId)
+      : node.next;
+    if (forwardTargetId && this.nodeMap[forwardTargetId]) {
+      this.facingDir.copy(this._vec(this.nodeMap[forwardTargetId].pos)).sub(this.heroPos).setY(0).normalize();
     } else if (node.kind === 'junction' && node.left && node.right) {
       const mid = this._vec(this.nodeMap[node.left].pos).add(this._vec(this.nodeMap[node.right].pos)).multiplyScalar(0.5);
       this.facingDir.copy(mid).sub(this.heroPos).setY(0).normalize();
@@ -935,7 +938,7 @@ export class ForestExpeditionScene {
   }
 
   /**
-   * Takes one step forward along current corridor or starts walking to node.next!
+   * Takes one step forward along current corridor or starts walking to the node's available forward target!
    * Returns { status: 'stepped' | 'at-junction' | 'interact' | 'dead-end' }
    */
   stepForward(footSide, stageManager) {
@@ -965,10 +968,11 @@ export class ForestExpeditionScene {
       return { status: 'interact', node: cur };
     }
 
-    // If cleared (or start) and has a forward 'next' corridor -> step into it!
-    if (cur.next && stageManager.canPassNode(cur.id)) {
-      this._beginEdgeWalk(cur.id, cur.next, footSide);
-      return { status: 'stepped', targetNodeId: cur.next };
+    // If cleared (or start) and has an available forward target, step into it.
+    const forwardTarget = stageManager.getForwardTarget(cur.id);
+    if (forwardTarget && stageManager.canPassNode(cur.id)) {
+      this._beginEdgeWalk(cur.id, forwardTarget, footSide);
+      return { status: 'stepped', targetNodeId: forwardTarget };
     }
 
     // Dead-end (e.g., opened chest alcove with only 'back')

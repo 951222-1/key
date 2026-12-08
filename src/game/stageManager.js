@@ -201,6 +201,22 @@ export class StageManager {
     return this.clearedIds.has(nodeId);
   }
 
+  getForwardTarget(nodeId) {
+    const node = this.nodeMap[nodeId];
+    if (!node?.next) return null;
+    const nextNode = this.nodeMap[node.next];
+    const fallback = node.nextFallback && this.nodeMap[node.nextFallback];
+    if (
+      fallback &&
+      nextNode &&
+      !this.clearedIds.has(nextNode.id) &&
+      this.getMissingItems(nextNode.id).length > 0
+    ) {
+      return fallback.id;
+    }
+    return node.next;
+  }
+
   isPlayablePuzzleNode(nodeId) {
     const node = this.nodeMap[nodeId];
     return Boolean(node && node.modules && node.modules.length > 0);

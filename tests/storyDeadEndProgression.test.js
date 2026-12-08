@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ITEMS, MAZE_NODES, NODE_MAP } from '../src/game/mazeGraph.js';
 import { HeartFinaleLock } from '../src/locks/heartFinaleLock.js';
 import { StageManager } from '../src/game/stageManager.js';
+import { ForestExpeditionScene } from '../src/scene/forestExpedition.js';
 
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const mazeGraphSource = readFileSync(new URL('../src/game/mazeGraph.js', import.meta.url), 'utf8');
@@ -71,6 +72,68 @@ test('the sealed cache requires both discoveries and shortcuts back into the lat
   assert.ok(MAZE_NODES.find((node) => node.id === 'C6').rewardItems.includes('sanctum-key'));
 });
 
+test('backing out of a gated C3S cache lets the player resume the J3 main route', () => {
+  const manager = Object.create(StageManager.prototype);
+  manager.nodeMap = NODE_MAP;
+  manager.clearedIds = new Set(['C3']);
+  manager.inventory = new Set(['watch-rubbing']);
+  manager.markVisited = () => {};
+
+  const expedition = Object.create(ForestExpeditionScene.prototype);
+  expedition.nodeMap = NODE_MAP;
+  expedition.atNodeId = 'C3S';
+  expedition.fromNodeId = 'C3S';
+  expedition.toNodeId = 'C3S';
+  expedition._beginEdgeWalk = (from, to) => {
+    expedition.fromNodeId = from;
+    expedition.toNodeId = to;
+  };
+
+  assert.equal(expedition.turnBack(), 'C3');
+  expedition.atNodeId = 'C3';
+  expedition.fromNodeId = 'C3';
+  expedition.toNodeId = 'C3';
+  assert.equal(expedition.stepForward('left', manager).targetNodeId, 'J3');
+
+  expedition.atNodeId = 'J3';
+  expedition.fromNodeId = 'J3';
+  expedition.toNodeId = 'J3';
+  assert.equal(expedition.chooseBranch('right', manager), 'J4');
+
+  manager.inventory.add('resonance-wedge');
+  expedition.atNodeId = 'C3';
+  expedition.fromNodeId = 'C3';
+  expedition.toNodeId = 'C3';
+  assert.equal(expedition.stepForward('right', manager).targetNodeId, 'C3S');
+});
+
+test('re-entering C3 faces the available route rather than its locked cache', () => {
+  const manager = Object.create(StageManager.prototype);
+  manager.nodeMap = NODE_MAP;
+  manager.clearedIds = new Set(['C3']);
+  manager.inventory = new Set(['watch-rubbing']);
+
+  const expedition = Object.create(ForestExpeditionScene.prototype);
+  expedition.nodeMap = NODE_MAP;
+  expedition.heroPos = { copy: () => {} };
+  expedition.facingDir = { copy: () => direction };
+  expedition.camFocus = { copy: () => {} };
+  expedition._getStandPosition = () => ({});
+  expedition._syncAdventurerTransform = () => {};
+  let facedNodeId = null;
+  const direction = { sub() { return this; }, setY() { return this; }, normalize() { return this; } };
+  expedition._vec = (position) => {
+    facedNodeId = Object.values(NODE_MAP).find((node) => node.pos === position)?.id ?? null;
+    return direction;
+  };
+
+  expedition.placeAtNode('C3', manager);
+  assert.equal(facedNodeId, 'J3');
+  manager.inventory.add('resonance-wedge');
+  expedition.placeAtNode('C3', manager);
+  assert.equal(facedNodeId, 'C3S');
+});
+
 test('StageManager gate checks the optional items before opening the watch cache, including legacy saves', () => {
   const manager = Object.create(StageManager.prototype);
   manager.nodeMap = NODE_MAP;
@@ -105,7 +168,7 @@ test('revisited cleared gates show completion copy instead of entry narration', 
   const hubStart = main.indexOf('function updateHubUI()');
   const hubEnd = main.indexOf('function attemptEnterPuzzle(', hubStart);
   const hub = main.slice(hubStart, hubEnd);
-  const clearedGate = hub.indexOf('stageManager.clearedIds.has(curNode.id) && curNode.next');
+  const clearedGate = hub.indexOf('stageManager.clearedIds.has(curNode.id) && forwardTargetId');
   const entryCopy = hub.lastIndexOf('setHubBriefing(curNode.storyEnter, true)');
   assert.ok(clearedGate >= 0 && clearedGate < entryCopy);
   assert.match(hub.slice(clearedGate, entryCopy), /curNode\.storyClear/);

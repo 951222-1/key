@@ -98,10 +98,10 @@ export class HandTracker {
         y: pt.y,
         z: pt.z,
       }));
-      // MediaPipe reports handedness from the camera's perspective on unflipped frames,
-      // so flipping Left <-> Right matches the user's actual physical hand.
+      // MediaPipe HandLandmarker reports handedness assuming a mirrored (selfie) view,
+      // so 'Left' corresponds to the user's physical left hand and 'Right' to the right hand.
       const cat = rawHandedness[idx]?.[0]?.categoryName ?? '';
-      const physical = cat === 'Left' ? 'right' : cat === 'Right' ? 'left' : null;
+      const physical = cat === 'Left' ? 'left' : cat === 'Right' ? 'right' : null;
       const centerX = mirrored[9].x;
       return { landmarks: mirrored, physical, centerX };
     });

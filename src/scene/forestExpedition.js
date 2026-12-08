@@ -116,6 +116,7 @@ export class ForestExpeditionScene {
     this._stepSwingDir = 1;
     this.hasLanternUpgrade = false;
     this.gameCompleted = false;
+    this.endingMode = null; // 'A' | 'B' | 'C' | null
 
     // Facing vector for smooth adventurer & camera guidance
     this.heroPos = this._vec(this.nodeMap.START.pos);
@@ -870,14 +871,36 @@ export class ForestExpeditionScene {
   syncWorldState(stageManager) {
     this.hasLanternUpgrade = stageManager.hasItem('firefly-wick');
     this.gameCompleted = stageManager.getGameCompleted();
+    this.endingMode = this.gameCompleted ? (stageManager.chosenEnding ?? 'C') : null;
 
-    // Fog & Finale daylight transformation
-    if (this.gameCompleted) {
+    // Fog & Finale 3-Ending atmospheric transformation
+    if (this.endingMode === 'A') {
+      // Overload mechanical ending: crimson-amber smoky haze
+      this.scene.background.setHex(0x140807);
+      this.scene.fog.color.setHex(0x1a0b09);
+      this.scene.fog.density = 0.02;
+      this.hemi.intensity = 1.25;
+      this.hemi.color.setHex(0xfb7185);
+    } else if (this.endingMode === 'B') {
+      // Peaceful sleeping forest ending: calm moonlit emerald stillness
+      this.scene.background.setHex(0x04110c);
+      this.scene.fog.color.setHex(0x061611);
+      this.scene.fog.density = 0.015;
+      this.hemi.intensity = 1.3;
+      this.hemi.color.setHex(0x5eead4);
+    } else if (this.endingMode === 'C') {
+      // True Ending: mist lifts into radiant emerald-gold symbiosis dawn!
+      this.scene.background.setHex(0x081a14);
+      this.scene.fog.color.setHex(0x0a1e17);
       this.scene.fog.density = 0.0085;
-      this.hemi.intensity = 1.65;
+      this.hemi.intensity = 1.8;
+      this.hemi.color.setHex(0x6ee7b7);
     } else {
+      this.scene.background.setHex(0x050a09);
+      this.scene.fog.color.setHex(0x060c0a);
       this.scene.fog.density = this.hasLanternUpgrade ? 0.018 : 0.024;
       this.hemi.intensity = this.hasLanternUpgrade ? 1.1 : 0.95;
+      this.hemi.color.setHex(0x4b7f72);
     }
 
     this.lanternLight.distance = this.hasLanternUpgrade ? 42 : 26;
@@ -1191,10 +1214,13 @@ export class ForestExpeditionScene {
         vis.wheelGroup.rotation.z = vis.targetOpen > 0.5 ? this.time * 0.9 : Math.sin(this.time * 1.8) * 0.2;
 
         if (vis.heartGroup) {
-          const spd = this.gameCompleted ? 1.4 : 0.25;
-          vis.heartGroup.children[0].rotation.z = this.time * spd;
-          vis.heartGroup.children[1].rotation.y = -this.time * spd * 1.3;
-          vis.heartGroup.children[2].rotation.y = this.time * spd * 1.8;
+          const spd = this.endingMode === 'A' ? 4.4 : this.endingMode === 'B' ? 0 : this.endingMode === 'C' ? 1.2 : 0.25;
+          vis.heartGroup.children[0].rotation.z += dt * spd;
+          vis.heartGroup.children[1].rotation.y -= dt * spd * 1.3;
+          vis.heartGroup.children[2].rotation.y += dt * spd * 1.8;
+          const coreCol = this.endingMode === 'A' ? 0xfb7185 : this.endingMode === 'B' ? 0x5eead4 : 0x4ade80;
+          vis.heartGroup.children[2].material.color.setHex(coreCol);
+          vis.heartGroup.children[3].color.setHex(coreCol);
         }
       }
     }

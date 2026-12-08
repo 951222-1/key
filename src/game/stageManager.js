@@ -8,7 +8,8 @@ import { DualLockpickLock } from '../locks/dualLockpickLock.js';
 import { VineClearLock } from '../locks/vineClearLock.js';
 import { KeyInsertLock } from '../locks/keyInsertLock.js';
 import { RepairPartLock } from '../locks/repairPartLock.js';
-import { MAZE_NODES, NODE_MAP, ITEMS } from './mazeGraph.js';
+import { HeartFinaleLock } from '../locks/heartFinaleLock.js';
+import { MAZE_NODES, NODE_MAP, ITEMS, ENDINGS } from './mazeGraph.js';
 
 function instantiateModule(modConfig, index) {
   const cfg = { id: `mod-${index}`, ...modConfig };
@@ -33,6 +34,8 @@ function instantiateModule(modConfig, index) {
       return new KeyInsertLock(cfg);
     case 'repair-part':
       return new RepairPartLock(cfg);
+    case 'heart-finale':
+      return new HeartFinaleLock(cfg);
     default:
       return new SlideBoltLock(cfg);
   }
@@ -51,6 +54,8 @@ export class StageManager {
     this.inventory = new Set();
     this.currentNodeId = 'START';
     this.totalElapsed = 0;
+    this.chosenEnding = null; // 'A' | 'B' | 'C'
+    this.lockpickWarnCount = 0;
 
     // Active lock puzzle state
     this.activePuzzleNodeId = null;
@@ -79,6 +84,19 @@ export class StageManager {
         if (id !== 'START') this.clearedIds.add(id);
       });
       this.inventory.add('forest-compass');
+      this.inventory.add('master-letter-1');
+      if (jump === 'B3') {
+        // Convenience test preset for testing all 3 endings directly with `?jump=B3` (or `?jump=B3&watch=1`)
+        ['J1', 'C1', 'B1', 'J2', 'C2', 'R1', 'J3', 'C3', 'J4', 'C4', 'B2', 'J5', 'C5', 'J6', 'C6'].forEach((id) => {
+          this.visitedIds.add(id);
+          this.clearedIds.add(id);
+        });
+        this.inventory.add('sanctum-key');
+        this.inventory.add('emerald-crystal');
+        this.inventory.add('firefly-wick');
+        this.inventory.add('mithril-pick');
+        if (params.get('watch') !== '0') this.inventory.add('old-watch');
+      }
       this.visitedIds.add(jump);
       this.currentNodeId = jump;
     } catch {
@@ -98,6 +116,7 @@ export class StageManager {
         this.currentNodeId = data.currentNodeId;
       }
       if (typeof data.totalElapsed === 'number') this.totalElapsed = data.totalElapsed;
+      if (data.chosenEnding) this.chosenEnding = data.chosenEnding;
     } catch {
       // ignore storage errors
     }
@@ -113,6 +132,7 @@ export class StageManager {
           inventory: [...this.inventory],
           currentNodeId: this.currentNodeId,
           totalElapsed: Math.round(this.totalElapsed),
+          chosenEnding: this.chosenEnding,
         }),
       );
     } catch {
@@ -126,6 +146,7 @@ export class StageManager {
     this.inventory.clear();
     this.currentNodeId = 'START';
     this.totalElapsed = 0;
+    this.chosenEnding = null;
     this.activePuzzleNodeId = null;
     this.lastAwardedItems = [];
     this._save();
@@ -186,6 +207,10 @@ export class StageManager {
 
   getOpenedChestCount() {
     return this.nodes.filter((n) => n.kind === 'chest' && this.clearedIds.has(n.id)).length;
+  }
+
+  getEndingData() {
+    return ENDINGS[this.chosenEnding ?? 'C'] ?? ENDINGS.C;
   }
 
   getGameCompleted() {
@@ -283,6 +308,14 @@ export class StageManager {
       tools: this.inventory,
     });
 
+    if (telemetry.chosenEnding) {
+      this.chosenEnding = telemetry.chosenEnding;
+    }
+
+    if (lock.type === 'lockpick' && telemetry.events?.includes('warn')) {
+      this.lockpickWarnCount += 1;
+    }
+
     if (telemetry.status === 'unlocked') {
       if (this.activeModuleIndex + 1 < this.modules.length) {
         this.stageState = 'layer-clear';
@@ -299,6 +332,9 @@ export class StageManager {
               this.inventory.add(itemId);
               if (ITEMS[itemId]) this.lastAwardedItems.push(ITEMS[itemId]);
             }
+          }
+          if (node.isFinal && !this.chosenEnding) {
+            this.chosenEnding = this.hasItem('old-watch') ? 'C' : 'A';
           }
           this._save();
           this.stageState = node.isFinal ? 'all-clear' : 'stage-clear';

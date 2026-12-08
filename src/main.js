@@ -3,7 +3,7 @@ import { HandTracker } from './vision/handTracker.js';
 import { GestureEngine } from './input/gestureEngine.js';
 import { MazeControlInterpreter } from './input/mazeControls.js';
 import { StageManager } from './game/stageManager.js';
-import { ITEMS } from './game/mazeGraph.js';
+import { ITEMS, SYLVA_CHATTER } from './game/mazeGraph.js';
 import { AudioSynth } from './game/audioSynth.js';
 import { StageRenderer } from './ui/stageRenderer.js';
 import { MiniMapRenderer } from './ui/miniMap.js';
@@ -26,6 +26,7 @@ app.innerHTML = `
   <canvas id="expeditionCanvas"></canvas>
   <canvas id="stageCanvas" class="hidden"></canvas>
   <div class="scanlines"></div>
+  <div class="proverb-banner" id="proverbBanner"></div>
 
   <!-- 3D-Projected Markers: Footprints + Junction Branch Signs + Node Badges -->
   <div class="expedition-overlay" id="expeditionOverlay">
@@ -204,6 +205,7 @@ const modalTitle = document.querySelector('#modalTitle');
 const modalRewards = document.querySelector('#modalRewards');
 const modalDesc = document.querySelector('#modalDesc');
 const modalActions = document.querySelector('#modalActions');
+const proverbBanner = document.querySelector('#proverbBanner');
 
 const tracker = new HandTracker();
 const gestureEngine = new GestureEngine();
@@ -222,6 +224,39 @@ let lastStageState = 'playing';
 let flareCooldown = 0;
 let nextFoot = 'left';
 let autoEnterTimer = null;
+let proverbTimer = null;
+let junctionIdleSec = 0;
+let junctionHintShown = false;
+let lastLockpickWarnShown = 0;
+
+function showProverbFlash(text) {
+  if (!text) return;
+  proverbBanner.textContent = `✦ 鎖匠箴言 ${text}`;
+  proverbBanner.classList.add('show');
+  if (proverbTimer) clearTimeout(proverbTimer);
+  proverbTimer = setTimeout(() => {
+    proverbBanner.classList.remove('show');
+  }, 4600);
+}
+
+function openLoreReader(itemId) {
+  const item = ITEMS[itemId];
+  if (!item || !item.fullText) return;
+  modalEyebrow.textContent = 'ARCHIVE // 收集品檢視';
+  modalTitle.textContent = `${item.icon} ${item.name}`;
+  modalRewards.innerHTML = `
+    <div class="letter-box">
+      <div class="letter-sub">${item.subtitle ?? ''}</div>
+      ${item.fullText}
+    </div>
+  `;
+  modalDesc.textContent = '';
+  modalActions.innerHTML = `<button class="btn-primary" id="btnCloseLore">收起文件</button>`;
+  modalBackdrop.hidden = false;
+  document.querySelector('#btnCloseLore')?.addEventListener('click', () => {
+    modalBackdrop.hidden = true;
+  });
+}
 
 // Floating 3D badges for nearby nodes
 const nodeBadgeMap = new Map();
@@ -271,6 +306,11 @@ function renderInventoryPouch() {
     'emerald-key',
     'gear-key',
     'sanctum-key',
+    'old-watch',
+    'master-letter-1',
+    'diary-1',
+    'diary-2',
+    'diary-3',
   ];
   const ownedList = displayOrder.filter((id) => stageManager.hasItem(id)).map((id) => ITEMS[id]);
 
@@ -278,8 +318,14 @@ function renderInventoryPouch() {
     inventoryPouch.innerHTML = `<span class="key-chip">行囊：尚無道具</span>`;
   } else {
     inventoryPouch.innerHTML = ownedList
-      .map((item) => `<span class="key-chip owned" title="${item.desc}">${item.icon} ${item.name}</span>`)
+      .map((item) => {
+        const readable = Boolean(item.fullText);
+        return `<button class="key-chip ${readable ? 'readable' : 'owned'}" data-item="${item.id}" title="${item.desc}">${item.icon} ${item.name}${readable ? ' ▸' : ''}</button>`;
+      })
       .join('');
+    inventoryPouch.querySelectorAll('button.readable').forEach((btn) => {
+      btn.addEventListener('click', () => openLoreReader(btn.dataset.item));
+    });
   }
 
   // Unlock Fog-of-War Mini-Map as soon as Forest Compass is obtained!
@@ -523,7 +569,9 @@ function handleMazeTap(side) {
       audio.play('snap');
       audio.play('step');
       nextFoot = 'right';
-      termHint.textContent = `已轉身折返，正朝【${backTarget}】前進！`;
+      termHint.textContent = Math.random() < 0.45
+        ? `SYLVA：${SYLVA_CHATTER.turnBack}`
+        : `已轉身折返，正朝【${backTarget}】前進！`;
     } else {
       audio.play('warn');
       termHint.textContent = `已經在起點了，無法再往回退！`;
@@ -621,43 +669,61 @@ function showStageClearModal(allClear) {
   if (!node) return;
   const awarded = stageManager.lastAwardedItems;
 
-  if (allClear) {
-    modalEyebrow.textContent = 'EPILOGUE // EMERALD CLOCKWORK RESTORED';
-    modalTitle.textContent = '✨ 翡翠齒輪心臟甦醒・全劇終！';
-  } else if (node.kind === 'chest') {
-    modalEyebrow.textContent = `TREASURE OPENED // ${node.sector}`;
-    modalTitle.textContent = `🎁 ${node.name} 開啟！`;
-  } else if (node.kind === 'repair') {
-    modalEyebrow.textContent = `MECHANISM RESTORED // ${node.sector}`;
-    modalTitle.textContent = `🔧 ${node.name} 修復完成！`;
-  } else if (node.kind === 'boss') {
-    modalEyebrow.textContent = `BOSS GATE BREACHED // ${node.sector}`;
-    modalTitle.textContent = `🏛️ ${node.name} 突破成功！`;
-  } else {
-    modalEyebrow.textContent = `TRIAL PASSED // ${node.sector}`;
-    modalTitle.textContent = `${node.name} 通過！`;
+  if (node.proverb) {
+    showProverbFlash(node.proverb);
   }
 
-  if (awarded.length > 0) {
-    modalRewards.innerHTML = `<div class="reward-list">${awarded
-      .map(
-        (item) => `
+  if (allClear) {
+    const end = stageManager.getEndingData();
+    modalEyebrow.textContent = `EPILOGUE // ${end.route}`;
+    modalTitle.textContent = end.title;
+    modalRewards.innerHTML = `
+      <div class="ending-tag" style="border-color:${end.color}; color:${end.color}">結算稱號：${end.tag}</div>
+      <div class="sylva-quote">SYLVA：${end.sylvaLine}</div>
+    `;
+    const stats = `<br/><br/>冒險紀錄：總耗時 <strong>${formatTime(stageManager.totalElapsed)}</strong> ｜ 總步數 <strong>${expedition.stepsCount}</strong> ｜ 寶箱收集 <strong>${stageManager.getOpenedChestCount()} / ${stageManager.getTotalChestCount()}</strong> ｜ 隱藏懷錶：<strong>${stageManager.hasItem('old-watch') ? '✓ 已找到' : '✗ 未找到'}</strong>`;
+    modalDesc.innerHTML = `${end.epilogue}${stats}`;
+  } else {
+    if (node.kind === 'chest') {
+      modalEyebrow.textContent = `TREASURE OPENED // ${node.sector}`;
+      modalTitle.textContent = `🎁 ${node.name} 開啟！`;
+    } else if (node.kind === 'repair') {
+      modalEyebrow.textContent = `MECHANISM RESTORED // ${node.sector}`;
+      modalTitle.textContent = `🔧 ${node.name} 修復完成！`;
+    } else if (node.kind === 'boss') {
+      modalEyebrow.textContent = `BOSS GATE BREACHED // ${node.sector}`;
+      modalTitle.textContent = `🏛️ ${node.name} 突破成功！`;
+    } else {
+      modalEyebrow.textContent = `TRIAL PASSED // ${node.sector}`;
+      modalTitle.textContent = `${node.name} 通過！`;
+    }
+
+    const rewardCards = awarded
+      .map((item) => {
+        if (item.fullText) {
+          return `
+            <div class="letter-box">
+              <div class="letter-sub">${item.icon} ${item.name} — ${item.subtitle ?? ''}</div>
+              ${item.fullText}
+            </div>
+          `;
+        }
+        return `
           <div class="reward-item-card">
             <div class="r-head">${item.icon} 獲得【${item.name}】</div>
             <div class="r-desc">${item.desc}</div>
           </div>
-        `,
-      )
-      .join('')}</div>`;
-  } else {
-    modalRewards.innerHTML = '';
+        `;
+      })
+      .join('');
+
+    const proverbHtml = node.proverb
+      ? `<div class="sylva-quote">✦ 門框箴言：${node.proverb}</div>`
+      : '';
+
+    modalRewards.innerHTML = `${proverbHtml}${rewardCards ? `<div class="reward-list">${rewardCards}</div>` : ''}`;
+    modalDesc.innerHTML = `${node.storyClear}<br/><br/>本關耗時：<strong>${formatTime(stageManager.stageElapsed)}</strong>`;
   }
-
-  const epilogueStats = allClear
-    ? `<br/><br/>冒險統計：總耗時 <strong>${formatTime(stageManager.totalElapsed)}</strong> ｜ 總步數 <strong>${expedition.stepsCount}</strong> ｜ 開啟寶箱 <strong>${stageManager.getOpenedChestCount()} / ${stageManager.getTotalChestCount()}</strong>${stageManager.hasItem('old-watch') ? ' ｜ 🕰️ 尋獲師父隱藏懷錶！' : ''}`
-    : `<br/><br/>本關耗時：<strong>${formatTime(stageManager.stageElapsed)}</strong>`;
-
-  modalDesc.innerHTML = `${node.storyClear}${epilogueStats}`;
 
   modalActions.innerHTML = allClear
     ? `<button class="btn-primary" id="btnBackToHub">回到主介面</button><button class="btn-secondary" id="btnReplayAll">從頭再玩一次</button>`
@@ -921,7 +987,7 @@ btnPulse.addEventListener('click', () => {
       flareCooldown = stageManager.hasItem('firefly-wick') ? 2.5 : 5.0;
       expedition.fireFlare();
       audio.play('pulse');
-      termHint.textContent = '已施放森林照明彈！前方迷霧與迷宮通道已暫時照亮。';
+      termHint.textContent = `SYLVA：${SYLVA_CHATTER.flare}`;
     }
     return;
   }
@@ -973,6 +1039,18 @@ function tick(now) {
     const atJunction = expedition.isAtJunction();
     const curNode = stageManager.nodeMap[expedition.atNodeId];
     const isDeadEnd = !atJunction && !curNode?.next && stageManager.clearedIds.has(curNode?.id);
+
+    // SYLVA idle companion hint if hesitating at a junction for > 15s!
+    if (atJunction && modalBackdrop.hidden) {
+      junctionIdleSec += dt;
+      if (junctionIdleSec >= 15 && !junctionHintShown) {
+        junctionHintShown = true;
+        termHint.textContent = `SYLVA：${SYLVA_CHATTER.idleJunction}`;
+      }
+    } else {
+      junctionIdleSec = 0;
+      junctionHintShown = false;
+    }
 
     if (anchors.footprint.visible && !atJunction && !isDeadEnd) {
       btnFootLeft.style.display = 'block';
@@ -1059,7 +1137,12 @@ function tick(now) {
       }
     }
 
-    if (telemetry.hint) termHint.textContent = telemetry.hint;
+    if (stageManager.lockpickWarnCount >= 2 && stageManager.lockpickWarnCount !== lastLockpickWarnShown && stageManager.activeLock?.type === 'lockpick') {
+      lastLockpickWarnShown = stageManager.lockpickWarnCount;
+      termHint.textContent = `SYLVA：${SYLVA_CHATTER.lockpickFail}`;
+    } else if (telemetry.hint) {
+      termHint.textContent = telemetry.hint;
+    }
     const litCount = Math.round((telemetry.tension ?? 0) * 10);
     tensionSegments.forEach((seg, idx) => seg.classList.toggle('lit', idx < litCount));
 

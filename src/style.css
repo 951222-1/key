@@ -764,6 +764,95 @@ body {
   line-height: 1.4;
 }
 
+/* Locksmith Proverb Floating Banner (T1~T9 unlock flash!) */
+.proverb-banner {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-16px);
+  z-index: 40;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: rgba(6, 22, 16, 0.94);
+  border: 1px solid rgba(251, 191, 36, 0.6);
+  color: #fef3c7;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 22px rgba(251, 191, 36, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  max-width: min(560px, 90vw);
+  text-align: center;
+}
+
+.proverb-banner.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Clickable lore item chips in inventory pouch */
+.key-chip.readable {
+  cursor: pointer;
+  border-color: rgba(217, 195, 140, 0.65);
+  color: #f3e5c0;
+  background: rgba(168, 132, 64, 0.16);
+}
+
+.key-chip.readable:hover {
+  border-color: var(--amber);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+}
+
+/* Collectible Letter / Diary / Pocket Watch parchment box inside Modal */
+.letter-box {
+  margin: 10px 0 14px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: rgba(20, 17, 11, 0.85);
+  border: 1px solid rgba(217, 195, 140, 0.45);
+  text-align: left;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: #f5ebd1;
+  white-space: pre-line;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.letter-sub {
+  font-size: 10px;
+  color: var(--amber);
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+
+/* Ending Tag Pill in Epilogue Modal */
+.ending-tag {
+  display: inline-block;
+  margin: 4px 0 12px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  border: 1.5px solid var(--emerald);
+  background: rgba(74, 222, 128, 0.16);
+  color: #ecfdf5;
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.35);
+}
+
+.sylva-quote {
+  margin: 8px 0 12px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--mint);
+  background: rgba(94, 234, 212, 0.07);
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #a7f3d0;
+}
+
 /* Bottom-Right Hand Cam PiP + Telemetry Bars (matching screenshot) */
 .handcam-widget {
   position: absolute;

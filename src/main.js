@@ -25,17 +25,11 @@ app.innerHTML = `
 
     <!-- Top-Right Compact Controls -->
     <div class="top-actions">
-      <button class="icon-btn" id="btnStages" title="選擇關卡">關卡</button>
+      <button class="icon-btn" id="btnHub" title="回到破關主介面">主頁</button>
       <button class="icon-btn" id="btnReset" title="重置本關">重置</button>
       <button class="icon-btn" id="btnInputMode" title="切換鏡頭 / 滑鼠模擬">鏡頭</button>
       <button class="icon-btn" id="btnMute" title="音效開關">音效</button>
     </div>
-
-    <!-- Stage Selector Drawer -->
-    <aside class="stage-drawer interactive" id="stageDrawer" hidden>
-      <div class="drawer-title">STAGE MATRIX // 教學 → 組合鎖</div>
-      <div id="stageList"></div>
-    </aside>
 
     <!-- Bottom-Left PULSE Button -->
     <div class="bottom-left">
@@ -79,19 +73,42 @@ app.innerHTML = `
     </footer>
   </div>
 
-  <!-- Welcome / Stage Clear Modal -->
-  <div class="modal-backdrop" id="modalBackdrop">
-    <div class="modal-card">
-      <p class="modal-eyebrow" id="modalEyebrow">SYLVA // BIOLUMINESCENT LOCK SYSTEM</p>
-      <h1 id="modalTitle">森林全息開鎖終端</h1>
-      <p id="modalDesc">
-        使用 MediaPipe 雙手偵測破解古代森林全息鎖。<br/>
-        從「單手教學關卡」開始，逐步解鎖雙手協作與複合排列組合機關！
-      </p>
-      <div class="modal-actions" id="modalActions">
-        <button class="btn-primary" id="btnStartCam">啟動 Webcam 開鎖</button>
-        <button class="btn-secondary" id="btnStartMouse">滑鼠模擬試玩</button>
+  <!-- Linear Stage Progression Hub (Main Screen) -->
+  <div class="hub-screen" id="hubScreen">
+    <div class="hub-panel">
+      <div class="hub-header">
+        <div>
+          <p class="hub-eyebrow">SYLVA // OVERGROWN MECHANICAL LOCK EXPEDITION</p>
+          <h1 class="hub-title">森林機械開鎖遠征</h1>
+          <p class="hub-subtitle" id="hubProgressText">沿著路線一關一關破解機關（已破解 0 / 7 關）</p>
+        </div>
+        <div class="hub-mode-bar">
+          <button class="hub-pill active" id="hubBtnCam">📷 Webcam 手勢模式</button>
+          <button class="hub-pill" id="hubBtnMouse">🖱️ 滑鼠模擬</button>
+          <button class="hub-pill danger" id="hubBtnResetProgress">重置進度</button>
+        </div>
       </div>
+
+      <div class="linear-track-wrap">
+        <div class="linear-track" id="linearTrack"></div>
+      </div>
+
+      <div class="hub-footer">
+        <div class="hub-next-info" id="hubNextInfo">下一關：<strong>T1 · 單手教學：螢光滑軌鎖</strong></div>
+        <div class="modal-actions">
+          <button class="btn-primary" id="hubBtnContinue">開始挑戰 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage Clear Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal-card">
+      <p class="modal-eyebrow" id="modalEyebrow">UNLOCKED</p>
+      <h1 id="modalTitle">解鎖成功</h1>
+      <p id="modalDesc"></p>
+      <div class="modal-actions" id="modalActions"></div>
     </div>
   </div>
 `;
@@ -114,13 +131,19 @@ const stripTime = document.querySelector('#stripTime');
 const clearedText = document.querySelector('#clearedText');
 const btnPulse = document.querySelector('#btnPulse');
 const pulseLabel = document.querySelector('#pulseLabel');
-const btnStages = document.querySelector('#btnStages');
+const btnHub = document.querySelector('#btnHub');
 const btnReset = document.querySelector('#btnReset');
 const btnInputMode = document.querySelector('#btnInputMode');
 const btnMute = document.querySelector('#btnMute');
 const btnToggleCam = document.querySelector('#btnToggleCam');
-const stageDrawer = document.querySelector('#stageDrawer');
-const stageList = document.querySelector('#stageList');
+const hubScreen = document.querySelector('#hubScreen');
+const hubProgressText = document.querySelector('#hubProgressText');
+const linearTrack = document.querySelector('#linearTrack');
+const hubNextInfo = document.querySelector('#hubNextInfo');
+const hubBtnCam = document.querySelector('#hubBtnCam');
+const hubBtnMouse = document.querySelector('#hubBtnMouse');
+const hubBtnResetProgress = document.querySelector('#hubBtnResetProgress');
+const hubBtnContinue = document.querySelector('#hubBtnContinue');
 const modalBackdrop = document.querySelector('#modalBackdrop');
 const modalEyebrow = document.querySelector('#modalEyebrow');
 const modalTitle = document.querySelector('#modalTitle');
@@ -133,7 +156,9 @@ const stageManager = new StageManager();
 const audio = new AudioSynth();
 const renderer = new StageRenderer(stageCanvas, camCanvas, waveCanvas);
 
+let preferredMode = 'camera'; // 'camera' | 'mouse'
 let inputMode = 'idle'; // 'idle' | 'camera' | 'mouse'
+let inHub = true;
 let lastFrameTime = performance.now();
 let lastStageState = 'playing';
 
@@ -157,33 +182,95 @@ function formatTime(sec) {
   return `${mm}:${ss}`;
 }
 
-function renderStageDrawer() {
-  stageList.innerHTML = stageManager.stages
+function renderHub() {
+  const clearedCount = stageManager.clearedIds.size;
+  const total = stageManager.stages.length;
+  const nextIdx = stageManager.getNextPlayableIndex();
+  const allCleared = clearedCount >= total;
+
+  hubProgressText.textContent = allCleared
+    ? `全數通關！已破解全部 ${total} 道森林機械鎖，可點擊任意關卡重玩。`
+    : `沿著路線一關一關破解機關（已破解 ${clearedCount} / ${total} 關）`;
+
+  hubBtnCam.classList.toggle('active', preferredMode === 'camera');
+  hubBtnMouse.classList.toggle('active', preferredMode === 'mouse');
+
+  linearTrack.innerHTML = stageManager.stages
     .map((st, idx) => {
-      const isCur = idx === stageManager.stageIndex;
       const cleared = stageManager.clearedIds.has(st.id);
+      const unlocked = stageManager.isStageUnlocked(idx);
+      const isNext = !allCleared && idx === nextIdx;
+      const stateClass = cleared ? 'cleared' : isNext ? 'current' : unlocked ? '' : 'locked';
+      const subText = cleared ? '✓ CLEAR' : isNext ? 'NEXT' : unlocked ? 'OPEN' : '🔒';
+      const shortName = st.name.replace(/^[^：]+：/, '');
       return `
-        <button class="stage-item ${isCur ? 'current' : ''}" data-index="${idx}">
-          <div class="meta">
-            <span>${st.id} · ${st.requiredHands === 1 ? '1-HAND' : '2-HANDS'} · ${st.modules.length}層</span>
-            <span class="${cleared ? 'badge-clear' : ''}">${cleared ? '✓ CLEARED' : st.phase === 'tutorial' ? '教學' : '組合'}</span>
+        <div class="track-node-wrap ${stateClass}">
+          <button
+            class="track-node ${stateClass}"
+            data-index="${idx}"
+            ${unlocked ? '' : 'disabled'}
+            title="${st.name}"
+          >
+            <span>${st.id}</span>
+            <span class="node-sub">${subText}</span>
+          </button>
+          <div class="node-meta">
+            <div class="node-name">${shortName}</div>
+            <span class="node-tag ${st.requiredHands === 2 ? 'two-hand' : ''}">
+              ${st.requiredHands === 1 ? '單手' : '雙手'} · ${st.modules.length}層
+            </span>
           </div>
-          <div class="name">${st.name}</div>
-        </button>
+        </div>
       `;
     })
     .join('');
 
-  stageList.querySelectorAll('.stage-item').forEach((btn) => {
+  linearTrack.querySelectorAll('.track-node:not(:disabled)').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.index);
-      stageManager.loadStage(idx);
-      lastStageState = 'playing';
-      syncStageUI();
-      stageDrawer.hidden = true;
-      modalBackdrop.hidden = true;
+      enterStage(Number(btn.dataset.index));
     });
   });
+
+  const targetStage = stageManager.stages[allCleared ? 0 : nextIdx];
+  hubNextInfo.innerHTML = allCleared
+    ? `全部機關已解鎖！點擊任意節點重玩，或從第 1 關重新挑戰。`
+    : `目前進度：<strong>${targetStage.id} · ${targetStage.name}</strong>`;
+  hubBtnContinue.textContent = allCleared
+    ? '從第 1 關重玩 →'
+    : clearedCount === 0
+      ? `開始第 1 關（${targetStage.id}）→`
+      : `繼續下一關（${targetStage.id}）→`;
+}
+
+function openHub() {
+  inHub = true;
+  modalBackdrop.hidden = true;
+  renderHub();
+  hubScreen.hidden = false;
+}
+
+async function enterStage(index) {
+  stageManager.loadStage(index);
+  lastStageState = 'playing';
+  syncStageUI();
+  modalBackdrop.hidden = true;
+
+  if (preferredMode === 'camera' && inputMode !== 'camera') {
+    hubBtnContinue.disabled = true;
+    hubBtnContinue.textContent = '啟動 Webcam 與手部模型中…';
+    const ok = await startCameraMode();
+    hubBtnContinue.disabled = false;
+    if (!ok) {
+      renderHub();
+      return;
+    }
+  } else if (preferredMode === 'mouse' && inputMode !== 'mouse') {
+    startMouseMode();
+  }
+
+  inHub = false;
+  hubScreen.hidden = true;
+  renderer.resize();
 }
 
 function syncStageUI() {
@@ -193,20 +280,19 @@ function syncStageUI() {
   stripStage.innerHTML = `STAGE <strong>${st.id} · ${st.name}</strong>`;
   stripMode.innerHTML = `MODE <strong>${st.requiredHands === 1 ? '1-HAND' : '2-HANDS'}</strong>`;
   clearedText.textContent = `${stageManager.clearedIds.size} / ${stageManager.stages.length}`;
-  renderStageDrawer();
 }
 
 function showStageClearModal(allClear) {
   const st = stageManager.currentStage;
   modalEyebrow.textContent = allClear ? 'MISSION COMPLETE // ALL LOCKS BREACHED' : `UNLOCKED // ${st.sector}`;
-  modalTitle.textContent = allClear ? '聖樹古鎖全數破解！' : `${st.name} 解鎖成功`;
+  modalTitle.textContent = allClear ? '聖樹古鎖全數破解！' : `${st.name} 破關成功！`;
   modalDesc.innerHTML = allClear
-    ? `太厲害了！你已完成全部 ${stageManager.stages.length} 道森林全息鎖關卡。<br/>可以從右上角「關卡」隨時重玩或挑戰任意組合鎖。`
-    : `通關時間：<strong>${formatTime(stageManager.stageElapsed)}</strong><br/>準備進入下一道全息機關了嗎？`;
+    ? `太厲害了！你已沿線破解全部 ${stageManager.stages.length} 道森林機械鎖。<br/>可回到主介面檢視完整破關路線或重玩任意關卡。`
+    : `通關時間：<strong>${formatTime(stageManager.stageElapsed)}</strong><br/>已解鎖下一關，要直接繼續還是先回到主介面？`;
 
   modalActions.innerHTML = allClear
-    ? `<button class="btn-primary" id="btnReplayAll">從第 1 關重玩</button><button class="btn-secondary" id="btnCloseModal">留在畫面</button>`
-    : `<button class="btn-primary" id="btnNextStage">進入下一關 →</button><button class="btn-secondary" id="btnReplayStage">重玩本關</button>`;
+    ? `<button class="btn-primary" id="btnBackToHub">回到主介面</button><button class="btn-secondary" id="btnReplayAll">從第 1 關重玩</button>`
+    : `<button class="btn-primary" id="btnNextStage">繼續下一關 →</button><button class="btn-secondary" id="btnBackToHub">回到主介面</button><button class="btn-secondary" id="btnReplayStage">重玩本關</button>`;
 
   modalBackdrop.hidden = false;
 
@@ -216,6 +302,9 @@ function showStageClearModal(allClear) {
     syncStageUI();
     modalBackdrop.hidden = true;
   });
+  document.querySelector('#btnBackToHub')?.addEventListener('click', () => {
+    openHub();
+  });
   document.querySelector('#btnReplayStage')?.addEventListener('click', () => {
     stageManager.resetCurrentStage();
     lastStageState = 'playing';
@@ -223,53 +312,40 @@ function showStageClearModal(allClear) {
     modalBackdrop.hidden = true;
   });
   document.querySelector('#btnReplayAll')?.addEventListener('click', () => {
-    stageManager.loadStage(0);
-    lastStageState = 'playing';
-    syncStageUI();
-    modalBackdrop.hidden = true;
-  });
-  document.querySelector('#btnCloseModal')?.addEventListener('click', () => {
-    modalBackdrop.hidden = true;
+    enterStage(0);
   });
 }
 
 async function startCameraMode() {
-  const startBtn = document.querySelector('#btnStartCam');
-  if (startBtn) {
-    startBtn.disabled = true;
-    startBtn.textContent = '載入手部模型中…';
-  }
   camPlaceholder.textContent = '載入 MediaPipe HandLandmarker…';
   try {
     await tracker.startCamera(videoEl);
     inputMode = 'camera';
+    preferredMode = 'camera';
     camPlaceholder.hidden = true;
     camModeLabel.textContent = 'HAND CAM · LIVE';
     btnInputMode.textContent = '鏡頭';
     btnInputMode.classList.remove('active');
-    modalBackdrop.hidden = true;
     renderer.resize();
+    return true;
   } catch (err) {
     console.error(err);
     camPlaceholder.hidden = false;
-    camPlaceholder.innerHTML = `無法啟動鏡頭<br/>已可切換滑鼠模擬`;
-    if (startBtn) {
-      startBtn.disabled = false;
-      startBtn.textContent = '重試 Webcam';
-    }
-    alert(`無法啟動 Webcam：${err.message}\n你也可以先點「滑鼠模擬試玩」體驗所有關卡。`);
+    camPlaceholder.innerHTML = `無法啟動鏡頭<br/>可切換滑鼠模擬`;
+    alert(`無法啟動 Webcam：${err.message}\n你也可以在主介面切換「滑鼠模擬」試玩。`);
+    return false;
   }
 }
 
 function startMouseMode() {
   tracker.stopCamera(videoEl);
   inputMode = 'mouse';
+  preferredMode = 'mouse';
   camPlaceholder.hidden = false;
   camPlaceholder.innerHTML = '滑鼠模擬模式<br/>左鍵=右手捏合｜空白鍵=左手握拳<br/>Shift=左手鏡像捏合';
   camModeLabel.textContent = 'SIM MODE · MOUSE';
   btnInputMode.textContent = '滑鼠';
   btnInputMode.classList.add('active');
-  modalBackdrop.hidden = true;
 }
 
 // Mouse & keyboard listeners for simulation mode
@@ -316,11 +392,31 @@ window.addEventListener('keyup', (e) => {
 });
 
 // UI Button wiring
-document.querySelector('#btnStartCam').addEventListener('click', startCameraMode);
-document.querySelector('#btnStartMouse').addEventListener('click', startMouseMode);
+hubBtnCam.addEventListener('click', () => {
+  preferredMode = 'camera';
+  renderHub();
+});
 
-btnStages.addEventListener('click', () => {
-  stageDrawer.hidden = !stageDrawer.hidden;
+hubBtnMouse.addEventListener('click', () => {
+  preferredMode = 'mouse';
+  renderHub();
+});
+
+hubBtnResetProgress.addEventListener('click', () => {
+  if (confirm('確定要重置所有破關進度嗎？')) {
+    stageManager.resetAllProgress();
+    syncStageUI();
+    renderHub();
+  }
+});
+
+hubBtnContinue.addEventListener('click', () => {
+  const allCleared = stageManager.clearedIds.size >= stageManager.stages.length;
+  enterStage(allCleared ? 0 : stageManager.getNextPlayableIndex());
+});
+
+btnHub.addEventListener('click', () => {
+  openHub();
 });
 
 btnReset.addEventListener('click', () => {
@@ -371,20 +467,23 @@ function tick(now) {
     hands = gestureEngine.updateFromMouse(mouseState);
   }
 
-  const telemetry = stageManager.update(dt, hands);
+  let telemetry = { progress: 0, tension: 0, resonance: 0.2, hint: '', events: [] };
+  if (!inHub) {
+    telemetry = stageManager.update(dt, hands);
 
-  // Trigger audio & particle cues
-  for (const ev of telemetry.events ?? []) {
-    audio.play(ev);
-    if (ev === 'unlock') renderer.triggerBurst();
-  }
+    // Trigger audio & particle cues
+    for (const ev of telemetry.events ?? []) {
+      audio.play(ev);
+      if (ev === 'unlock') renderer.triggerBurst();
+    }
 
-  // Stage transition detection
-  if (stageManager.stageState !== lastStageState) {
-    lastStageState = stageManager.stageState;
-    if (lastStageState === 'stage-clear' || lastStageState === 'all-clear') {
-      syncStageUI();
-      setTimeout(() => showStageClearModal(lastStageState === 'all-clear'), 650);
+    // Stage transition detection
+    if (stageManager.stageState !== lastStageState) {
+      lastStageState = stageManager.stageState;
+      if (lastStageState === 'stage-clear' || lastStageState === 'all-clear') {
+        syncStageUI();
+        setTimeout(() => showStageClearModal(lastStageState === 'all-clear'), 650);
+      }
     }
   }
 
@@ -416,4 +515,5 @@ function tick(now) {
 
 renderer.resize();
 syncStageUI();
+openHub();
 requestAnimationFrame(tick);

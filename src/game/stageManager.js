@@ -29,10 +29,47 @@ export class StageManager {
     this.stageState = 'playing'; // 'playing' | 'layer-clear' | 'stage-clear' | 'all-clear'
     this.transitionTimer = 0;
     this.stageElapsed = 0;
-    this.clearedIds = new Set();
+    this.clearedIds = this._loadProgress();
     this.pulseTimer = 0;
     this.pulseCooldown = 0;
+    this.loadStage(this.getNextPlayableIndex());
+  }
+
+  _loadProgress() {
+    try {
+      const raw = localStorage.getItem('sylva_cleared_stages');
+      if (raw) return new Set(JSON.parse(raw));
+    } catch {
+      // ignore storage errors
+    }
+    return new Set();
+  }
+
+  _saveProgress() {
+    try {
+      localStorage.setItem('sylva_cleared_stages', JSON.stringify([...this.clearedIds]));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  resetAllProgress() {
+    this.clearedIds.clear();
+    this._saveProgress();
     this.loadStage(0);
+  }
+
+  isStageUnlocked(index) {
+    if (index === 0) return true;
+    const prev = this.stages[index - 1];
+    return prev ? this.clearedIds.has(prev.id) : false;
+  }
+
+  getNextPlayableIndex() {
+    for (let i = 0; i < this.stages.length; i += 1) {
+      if (!this.clearedIds.has(this.stages[i].id)) return i;
+    }
+    return this.stages.length - 1;
   }
 
   get currentStage() {
@@ -126,6 +163,7 @@ export class StageManager {
         this.transitionTimer = 1.05;
       } else {
         this.clearedIds.add(this.currentStage.id);
+        this._saveProgress();
         this.stageState = this.stageIndex + 1 >= this.stages.length ? 'all-clear' : 'stage-clear';
       }
     }

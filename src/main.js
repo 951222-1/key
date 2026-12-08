@@ -34,9 +34,9 @@ app.innerHTML = `
   <!-- Compact Floating Linear Stage Progression Dock + Desk-Tap Walk Prompt -->
   <div class="expedition-dock" id="expeditionDock">
     <div class="walk-guide" id="walkGuide">
-      <span class="finger-ind lit" id="indLeft">👈 左食指</span>
-      <span class="walk-guide-text" id="walkGuideText">左右手食指輪流輕點桌面往前走（或點腳印 / 按 A、D 鍵）</span>
-      <span class="finger-ind" id="indRight">右食指 👉</span>
+      <span class="finger-ind lit" id="indLeft">👈 左食指 / 左鍵</span>
+      <span class="walk-guide-text" id="walkGuideText">左右手食指點桌面 或 滑鼠左右鍵輪流點擊往前走</span>
+      <span class="finger-ind" id="indRight">右食指 / 右鍵 👉</span>
     </div>
     <div class="dock-bar">
       <div class="dock-top">
@@ -302,12 +302,10 @@ function updateWalkGuideUI() {
     return;
   }
 
-  const fingerPrompt = nextFoot === 'left' ? '<strong>左手食指</strong>' : '<strong>右手食指</strong>';
-  if (inputMode !== 'camera') {
-    walkGuideText.innerHTML = `點 📷 鏡頭可用 ${fingerPrompt} 輕點桌面往前走（剩 ${remaining} 步｜也可點腳印或按 A/D）`;
-  } else {
-    walkGuideText.innerHTML = `請用 ${fingerPrompt} 輕點桌面跨出一步（距離 ${nextStage.id} 剩 ${remaining} 步）`;
-  }
+  const fingerPrompt = nextFoot === 'left'
+    ? '<strong>左食指 / 滑鼠左鍵</strong>'
+    : '<strong>右食指 / 滑鼠右鍵</strong>';
+  walkGuideText.innerHTML = `輪流按 ${fingerPrompt} 往前跨出一步（距離 ${nextStage.id} 剩 ${remaining} 步）`;
 }
 
 function triggerFootStep(side) {
@@ -323,8 +321,8 @@ function triggerFootStep(side) {
   }
 
   if (side !== nextFoot) {
-    // Gentle reminder if player tapped the same finger twice in a row
-    termHint.textContent = `輪到【${nextFoot === 'left' ? '左手食指' : '右手食指'}】輕點桌面喔！（左右手輪流踏步前進）`;
+    // Gentle reminder if player pressed the same side twice in a row (never walks backward!)
+    termHint.textContent = `輪到【${nextFoot === 'left' ? '左手食指 / 滑鼠左鍵' : '右手食指 / 滑鼠右鍵'}】喔！（左右輪流往前走）`;
     return;
   }
 
@@ -352,10 +350,10 @@ function updateExpeditionTerminal() {
     termHint.textContent = `點擊下方路線節點或 3D 閘門即可重玩任意關卡。`;
   } else if (remaining > 0) {
     termBriefing.textContent = `前方目標：${nextStage.id} · ${nextStage.name}（距離還有 ${remaining} 步）。`;
-    termHint.textContent = `將雙手食指朝向桌面，左右手食指輪流輕點桌面往前走！（目前輪到：${nextFoot === 'left' ? '左手食指' : '右手食指'}）`;
+    termHint.textContent = `左右手食指輪流輕點桌面，或用滑鼠【左鍵 → 右鍵】輪流點畫面往前走！（目前輪到：${nextFoot === 'left' ? '左食指 / 左鍵' : '右食指 / 右鍵'}）`;
   } else {
     termBriefing.textContent = `已抵達機械閘門：${nextStage.id} · ${nextStage.name}（${nextStage.requiredHands === 1 ? '單手' : '雙手'}）。`;
-    termHint.textContent = `食指輕點桌面、點擊發光腳印或 3D 閘門即可開始開鎖！`;
+    termHint.textContent = `食指輕點桌面、點擊滑鼠左右鍵或 3D 閘門即可開始開鎖！`;
   }
   clearedText.textContent = `${stageManager.clearedIds.size} / ${stageManager.stages.length}`;
   updateWalkGuideUI();
@@ -491,7 +489,7 @@ function startMouseMode() {
   renderExpeditionDock();
 }
 
-// 3D Expedition pointer hover & click picking
+// 3D Expedition pointer hover & left/right mouse-button stepping (forward only, never backward!)
 expeditionCanvas.addEventListener('mousemove', (e) => {
   if (!inHub) return;
   const hitIdx = expedition.setPointer(e.clientX, e.clientY);
@@ -499,16 +497,33 @@ expeditionCanvas.addEventListener('mousemove', (e) => {
     hitIdx !== -1 && stageManager.isStageUnlocked(hitIdx) ? 'pointer' : 'default';
 });
 
-expeditionCanvas.addEventListener('click', (e) => {
+expeditionCanvas.addEventListener('contextmenu', (e) => {
+  if (inHub) e.preventDefault();
+});
+
+expeditionCanvas.addEventListener('mousedown', (e) => {
   if (!inHub) return;
-  const hitIdx = expedition.pickGateAt(e.clientX, e.clientY);
-  if (hitIdx !== -1 && stageManager.isStageUnlocked(hitIdx)) {
-    walkAndOpenStage(hitIdx);
+  if (e.button === 0) {
+    // Left mouse button -> Left step forward (never steps backward)
+    triggerFootStep('left');
+  } else if (e.button === 2) {
+    // Right mouse button -> Right step forward (never steps backward)
+    e.preventDefault();
+    triggerFootStep('right');
   }
 });
 
-btnFootLeft.addEventListener('click', () => triggerFootStep('left'));
-btnFootRight.addEventListener('click', () => triggerFootStep('right'));
+btnFootLeft.addEventListener('contextmenu', (e) => e.preventDefault());
+btnFootRight.addEventListener('contextmenu', (e) => e.preventDefault());
+btnFootLeft.addEventListener('mousedown', (e) => {
+  e.stopPropagation();
+  if (e.button === 0) triggerFootStep('left');
+  else if (e.button === 2) triggerFootStep('right');
+});
+btnFootRight.addEventListener('mousedown', (e) => {
+  e.stopPropagation();
+  if (e.button === 2 || e.button === 0) triggerFootStep('right');
+});
 camPlaceholder.addEventListener('click', () => {
   if (inputMode !== 'camera') startCameraMode();
 });
